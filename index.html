@@ -263,9 +263,25 @@ const STRATEGIES={
     desc:'Compra una opción call. Ganancia ilimitada al alza, pérdida máxima limitada a la prima pagada.',
     legs:(S,K,K2,K3,T,r,sig)=>[[+1,S,K,T,r,sig,'call']],
     pnl:(ST,S,K,K2,K3,T,r,sig)=>{const C=bsmPrice(S,K,T,r,sig,'call');return Math.max(ST-K,0)-C},
-    strikes:1,
-    maxGain:'Ilimitada',maxLoss:'Prima (C)',
+    strikes:1,maxGain:'Ilimitada',maxLoss:'Prima (C)',
     breakeven:(S,K,K2,K3,T,r,sig)=>{const C=bsmPrice(S,K,T,r,sig,'call');return`K + C = ${(K+C).toFixed(2)}`},
+    whenToUse:{
+      comprador:[
+        'Tienes convicción alcista fuerte y esperas que el subyacente suba significativamente antes del vencimiento.',
+        'Anticipas un evento catalizador positivo: resultados corporativos, aprobación regulatoria, dato macroeconómico favorable.',
+        'Quieres exposición alcista con riesgo acotado: si te equivocas, solo pierdes la prima pagada.',
+        'La volatilidad implícita está baja — las primas son baratas, es buen momento para comprar.',
+        'Preferes no inmovilizar el capital que implicaría comprar el activo directamente (apalancamiento).',
+      ],
+      vendedor:[
+        'Tienes visión bajista o neutral — crees que el activo no superará el strike K al vencimiento.',
+        'La volatilidad implícita está alta — las primas son caras y quieres cobrar ese exceso (volatility premium).',
+        'Buscas ingreso recurrente vendiendo calls sucesivamente, asumiendo el riesgo de alza ilimitada.',
+        'Cuentas con margen suficiente en tu cuenta para cubrir posibles pérdidas ante un rally.',
+        'Tienes ya un portafolio corto en el subyacente y vendes call como cobertura parcial del costo.',
+      ],
+      alerta:'Riesgo del vendedor: pérdida ilimitada si el precio sube sin techo. Requiere gestión activa.',
+    },
   },
   short_call:{
     name:'Short Call',vision:'Bajista / Neutral',
@@ -275,6 +291,21 @@ const STRATEGIES={
     pnl:(ST,S,K,K2,K3,T,r,sig)=>{const C=bsmPrice(S,K,T,r,sig,'call');return C-Math.max(ST-K,0)},
     strikes:1,maxGain:'Prima (C)',maxLoss:'Ilimitada',
     breakeven:(S,K,K2,K3,T,r,sig)=>{const C=bsmPrice(S,K,T,r,sig,'call');return`K + C = ${(K+C).toFixed(2)}`},
+    whenToUse:{
+      comprador:[
+        'Para el que compra de vuelta una Short Call (cierre de posición): cuando la prima ha caído suficiente y quieres asegurar la ganancia antes del vencimiento.',
+        'Si el subyacente se acerca al strike y quieres limitar pérdidas recomprando antes de que la opción se ejerza.',
+        'Cuando cambias tu visión de mercado a alcista y necesitas cerrar la posición corta.',
+      ],
+      vendedor:[
+        'El mercado está lateral o ligeramente bajista y no ves catalizadores alcistas en el horizonte.',
+        'La volatilidad implícita está elevada — cobras una prima mayor que la esperada (IV > HV).',
+        'Quieres generar ingresos sobre una posición corta en el subyacente (complementa el short stock).',
+        'Usas la short call como parte de un spread (bull put, iron condor) para financiar otras patas.',
+        'El tiempo está a tu favor: cuanto más cercano al vencimiento, más rápido decae la prima (Theta positivo para ti).',
+      ],
+      alerta:'Posición desnuda (naked call) muy peligrosa: el riesgo al alza es ilimitado. Preferible como parte de un spread.',
+    },
   },
   long_put:{
     name:'Long Put',vision:'Bajista fuerte',
@@ -284,6 +315,23 @@ const STRATEGIES={
     pnl:(ST,S,K,K2,K3,T,r,sig)=>{const P=bsmPrice(S,K,T,r,sig,'put');return Math.max(K-ST,0)-P},
     strikes:1,maxGain:'K − P',maxLoss:'Prima (P)',
     breakeven:(S,K,K2,K3,T,r,sig)=>{const P=bsmPrice(S,K,T,r,sig,'put');return`K − P = ${(K-P).toFixed(2)}`},
+    whenToUse:{
+      comprador:[
+        'Tienes convicción bajista fuerte: esperas caída significativa por resultados negativos, macro adversa, quiebra o escándalo.',
+        'Quieres apostar a la baja con riesgo limitado, sin necesidad de vender el activo en corto (sin riesgo de margin call por alza).',
+        'La volatilidad implícita está baja — las puts son baratas, buen momento para comprar protección.',
+        'Anticipas un evento de riesgo (elecciones, Fed, publicación de resultados) que podría generar caída abrupta.',
+        'Sirve como cobertura ("seguro") sobre una posición larga existente sin liquidarla (ver Protective Put).',
+      ],
+      vendedor:[
+        'Visión alcista o neutral: crees que el activo se mantendrá por encima del strike al vencimiento.',
+        'Quieres generar ingresos en mercados laterales-alcistas, cobrando la prima de la put.',
+        'Si te asignan, estás dispuesto a comprar el activo al precio de ejercicio — lo ves como oportunidad de entrada.',
+        'La volatilidad implícita está alta — las primas son atractivas para vender.',
+        'Usas la short put como pata de un spread para reducir su costo (bull put spread).',
+      ],
+      alerta:'Comprador: el tiempo juega en contra (Theta negativo). No compres puts muy OTM con poco tiempo — se evaporan.',
+    },
   },
   short_put:{
     name:'Short Put',vision:'Alcista / Neutral',
@@ -293,6 +341,21 @@ const STRATEGIES={
     pnl:(ST,S,K,K2,K3,T,r,sig)=>{const P=bsmPrice(S,K,T,r,sig,'put');return P-Math.max(K-ST,0)},
     strikes:1,maxGain:'Prima (P)',maxLoss:'K − P',
     breakeven:(S,K,K2,K3,T,r,sig)=>{const P=bsmPrice(S,K,T,r,sig,'put');return`K − P = ${(K-P).toFixed(2)}`},
+    whenToUse:{
+      comprador:[
+        'Al cerrar (recomprar) una short put: cuando la prima ya cayó y quieres capturar la ganancia anticipadamente.',
+        'Si el mercado cae bruscamente y quieres limitar pérdidas antes de que la put se ejerza en tu contra.',
+        'Cuando cambias tu perspectiva de alcista a bajista durante la vida de la posición.',
+      ],
+      vendedor:[
+        'Mercado con tendencia lateral-alcista y soporte técnico claro por debajo del strike.',
+        'Quieres "comprar barato": vendes la put a un strike donde el activo te parece una ganga — si te asignan, entras a ese precio descontado.',
+        'La volatilidad implícita está elevada — cobras prima atractiva que compensa el riesgo bajista.',
+        'Estrategia de generación de ingresos recurrente sobre acciones que ya analizaste y quisieras tener en cartera.',
+        'Tienes liquidez suficiente para adquirir el subyacente si la put se ejerce (put cash-secured).',
+      ],
+      alerta:'Si el activo cae a cero, la pérdida máxima es K − P. Evita vender puts OTM muy profundas en activos con alto riesgo de quiebra.',
+    },
   },
   bull_call_spread:{
     name:'Bull Call Spread',vision:'Alcista moderado (débito)',
@@ -302,6 +365,22 @@ const STRATEGIES={
     pnl:(ST,S,K,K2,K3,T,r,sig)=>{const C1=bsmPrice(S,K,T,r,sig,'call'),C2=bsmPrice(S,K2,T,r,sig,'call');return(Math.max(ST-K,0)-Math.max(ST-K2,0))-(C1-C2)},
     strikes:2,maxGain:'(K₂−K₁) − Débito',maxLoss:'Débito neto',
     breakeven:(S,K,K2,K3,T,r,sig)=>{const net=bsmPrice(S,K,T,r,sig,'call')-bsmPrice(S,K2,T,r,sig,'call');return`K₁ + Débito = ${(K+net).toFixed(2)}`},
+    whenToUse:{
+      comprador:[
+        'Visión alcista moderada: crees que el activo subirá, pero solo hasta un techo razonable (K₂), no un rally explosivo.',
+        'Quieres exposición alcista a menor costo que una long call pura — la call vendida financia parte de la prima.',
+        'La volatilidad implícita está relativamente alta: el spread limita el daño del IV crush post-evento.',
+        'Tienes un objetivo de precio claro — colocas K₂ cerca de tu target, maximizando la eficiencia del trade.',
+        'Capital limitado: el débito neto es mucho menor que comprar el subyacente directamente.',
+      ],
+      vendedor:[
+        'Al abrir el spread, eres simultáneamente comprador y vendedor de calls — no hay un "vendedor externo".',
+        'La pata vendida (K₂) la usas para abaratar el costo total. Es una decisión de estructura, no de posición corta especulativa.',
+        'Considera este spread cuando la call K₁ sola te parece cara — vender K₂ reduce el costo de entrada.',
+        'Apropiado cuando quieres un riesgo/recompensa definido y simétrico desde el inicio.',
+      ],
+      alerta:'Si el activo supera K₂, la ganancia queda tapada. No uses este spread si esperas un movimiento explosivo sin límite.',
+    },
   },
   bear_put_spread:{
     name:'Bear Put Spread',vision:'Bajista moderado (débito)',
@@ -311,6 +390,21 @@ const STRATEGIES={
     pnl:(ST,S,K,K2,K3,T,r,sig)=>{const P1=bsmPrice(S,K,T,r,sig,'put'),P2=bsmPrice(S,K2,T,r,sig,'put');return(Math.max(K2-ST,0)-Math.max(K-ST,0))-(P2-P1)},
     strikes:2,maxGain:'(K₂−K₁) − Débito',maxLoss:'Débito neto',
     breakeven:(S,K,K2,K3,T,r,sig)=>{const net=bsmPrice(S,K2,T,r,sig,'put')-bsmPrice(S,K,T,r,sig,'put');return`K₂ − Débito = ${(K2-net).toFixed(2)}`},
+    whenToUse:{
+      comprador:[
+        'Visión bajista moderada: el activo caerá pero tienes un piso estimado (K₁) — no esperas colapso total.',
+        'La IV está relativamente alta — la put vendida (K₁) reduce el costo del spread y mitiga el efecto del IV crush.',
+        'Tienes un objetivo de precio bajista definido: colocas K₁ cerca de tu target de caída.',
+        'Alternativa más barata que una long put pura cuando el presupuesto de prima es limitado.',
+        'Cobertura sobre una cartera larga con costo reducido — la put vendida abarata el "seguro".',
+      ],
+      vendedor:[
+        'Al igual que el bull call spread, ambas patas son parte de la misma estructura — no hay vendedor externo independiente.',
+        'La put vendida (K₁, el strike más bajo) reduce el débito total a cambio de limitar la ganancia máxima al rango K₁-K₂.',
+        'Ideal cuando ya tienes una long put y quieres reducir su costo vendiendo una put más OTM.',
+      ],
+      alerta:'Si el activo cae más allá de K₁, la ganancia queda bloqueada. Para caídas extremas, considera una long put pura.',
+    },
   },
   bull_put_spread:{
     name:'Bull Put Spread',vision:'Alcista moderado (crédito)',
@@ -320,6 +414,21 @@ const STRATEGIES={
     pnl:(ST,S,K,K2,K3,T,r,sig)=>{const P1=bsmPrice(S,K,T,r,sig,'put'),P2=bsmPrice(S,K2,T,r,sig,'put');return(P2-P1)-(Math.max(K2-ST,0)-Math.max(K-ST,0))},
     strikes:2,maxGain:'Crédito neto',maxLoss:'(K₂−K₁) − Crédito',
     breakeven:(S,K,K2,K3,T,r,sig)=>{const cred=bsmPrice(S,K2,T,r,sig,'put')-bsmPrice(S,K,T,r,sig,'put');return`K₂ − Crédito = ${(K2-cred).toFixed(2)}`},
+    whenToUse:{
+      comprador:[
+        'La pata larga (put K₁) es una cobertura de la posición vendida — limita las pérdidas ante una caída fuerte.',
+        'Cierras la pata larga si la put barata ya no tiene mucho valor y quieres reducir posiciones.',
+        'Cuando buscas limitar el capital en riesgo: sin la put comprada, la short put tiene un riesgo mucho mayor.',
+      ],
+      vendedor:[
+        'Visión alcista o neutral con soporte técnico claro por encima de K₁ — no esperas que el activo caiga por debajo de K₂.',
+        'Prefieres cobrar prima hoy (crédito neto) en lugar de pagar débito — psicológicamente más cómodo para muchos traders.',
+        'La IV está alta — cobras más prima por la put vendida (K₂), mejorando el ratio riesgo/recompensa.',
+        'El tiempo trabaja a tu favor: si el activo se queda arriba de K₂, ambas puts vencen sin valor y te quedas con el crédito.',
+        'La pérdida máxima está perfectamente definida desde el inicio: (K₂−K₁) − crédito recibido.',
+      ],
+      alerta:'Si el activo cae por debajo de K₁ al vencimiento, la pérdida es máxima. Monitorea el soporte técnico.',
+    },
   },
   bear_call_spread:{
     name:'Bear Call Spread',vision:'Bajista moderado (crédito)',
@@ -329,6 +438,21 @@ const STRATEGIES={
     pnl:(ST,S,K,K2,K3,T,r,sig)=>{const C1=bsmPrice(S,K,T,r,sig,'call'),C2=bsmPrice(S,K2,T,r,sig,'call');return(C1-C2)-(Math.max(ST-K,0)-Math.max(ST-K2,0))},
     strikes:2,maxGain:'Crédito neto',maxLoss:'(K₂−K₁) − Crédito',
     breakeven:(S,K,K2,K3,T,r,sig)=>{const cred=bsmPrice(S,K,T,r,sig,'call')-bsmPrice(S,K2,T,r,sig,'call');return`K₁ + Crédito = ${(K+cred).toFixed(2)}`},
+    whenToUse:{
+      comprador:[
+        'La call comprada (K₂) actúa como stop loss de la posición corta — sin ella, la pérdida sería ilimitada.',
+        'Cierra la pata larga (K₂) si el mercado cae con fuerza y quieres tomar ganancias parciales.',
+        'Ajusta la posición si el subyacente amenaza el strike vendido (K₁): recompra K₁ o cierra todo.',
+      ],
+      vendedor:[
+        'Visión bajista moderada o resistencia técnica clara por debajo de K₁ — el activo no romperá al alza esa zona.',
+        'Cobras crédito desde el inicio: si el activo se queda por debajo de K₁, ambas calls expiran sin valor.',
+        'La IV alta beneficia al vendedor — primas más altas mejoran el ingreso recibido.',
+        'Perfecto para mercados con tendencia bajista o lateral donde no esperas ruptura alcista.',
+        'La pérdida máxima es conocida desde el inicio: (K₂−K₁) − crédito. No hay sorpresas.',
+      ],
+      alerta:'Si el activo rompe por encima de K₂ con fuerza, la pérdida es máxima. Coloca el spread por encima de resistencias fuertes.',
+    },
   },
   long_straddle:{
     name:'Long Straddle',vision:'Alta volatilidad, dirección incierta',
@@ -338,6 +462,23 @@ const STRATEGIES={
     pnl:(ST,S,K,K2,K3,T,r,sig)=>{const C=bsmPrice(S,K,T,r,sig,'call'),P=bsmPrice(S,K,T,r,sig,'put');return Math.max(ST-K,0)+Math.max(K-ST,0)-(C+P)},
     strikes:1,maxGain:'Ilimitada',maxLoss:'C + P',
     breakeven:(S,K,K2,K3,T,r,sig)=>{const cost=bsmPrice(S,K,T,r,sig,'call')+bsmPrice(S,K,T,r,sig,'put');return`K±(C+P): ${(K-cost).toFixed(2)} y ${(K+cost).toFixed(2)}`},
+    whenToUse:{
+      comprador:[
+        'Hay un evento binario inminente (earnings, decisión del banco central, veredicto legal) que moverá el activo fuertemente, pero no sabes en qué dirección.',
+        'La volatilidad realizada histórica (HV) supera a la implícita actual — el mercado está subestimando el movimiento real.',
+        'El activo lleva semanas en rango estrecho y esperas una ruptura explosiva próximamente.',
+        'Quieres cobertura total de dirección: no importa si sube o baja, necesitas que el movimiento sea grande.',
+        'Antes de noticias importantes donde el consenso del mercado puede ser incorrecto.',
+      ],
+      vendedor:[
+        'El mercado está tranquilo y sobrevalorado en volatilidad — cobras primas altas que crees no se justifican.',
+        'La IV implícita está muy por encima de la HV histórica — el mercado "sobrevalora" el riesgo, tú eres el proveedor de liquidez.',
+        'En mercados laterales consolidados sin catalizadores visibles, el tiempo trabaja a tu favor (Theta positivo).',
+        'Eres un market maker o vendedor profesional de volatilidad con capacidad de cubrir deltas dinámicamente.',
+        'Post-evento (ya pasó el earnings): la IV colapsa (IV crush) y las primas caen — es tu momento de cerrar con ganancia.',
+      ],
+      alerta:'Comprador: el Theta erosiona diariamente ambas primas (call + put). Necesitas movimiento GRANDE y RÁPIDO para ganar.',
+    },
   },
   short_straddle:{
     name:'Short Straddle',vision:'Baja volatilidad, mercado lateral',
@@ -347,6 +488,21 @@ const STRATEGIES={
     pnl:(ST,S,K,K2,K3,T,r,sig)=>{const C=bsmPrice(S,K,T,r,sig,'call'),P=bsmPrice(S,K,T,r,sig,'put');return(C+P)-Math.max(ST-K,0)-Math.max(K-ST,0)},
     strikes:1,maxGain:'C + P',maxLoss:'Ilimitada',
     breakeven:(S,K,K2,K3,T,r,sig)=>{const prem=bsmPrice(S,K,T,r,sig,'call')+bsmPrice(S,K,T,r,sig,'put');return`K±(C+P): ${(K-prem).toFixed(2)} y ${(K+prem).toFixed(2)}`},
+    whenToUse:{
+      comprador:[
+        'Al cerrar (recomprar) el straddle: cuando la prima ya cayó significativamente y quieres asegurar la ganancia antes del vencimiento.',
+        'Si el mercado se mueve hacia uno de los breakevens — recompra el lado amenazado para limitar pérdidas.',
+        'Cuando cambias tu visión a alta volatilidad y necesitas salir de la posición corta.',
+      ],
+      vendedor:[
+        'El mercado lleva tiempo consolidando en rango estrecho y no hay catalizadores próximos.',
+        'La IV está anormalmente alta (percentil 75+) — cobras primas exageradas respecto a la volatilidad realizada esperada.',
+        'Después de un evento que ya pasó: el mercado sobre-reaccionó y la IV se disparó, ahora vuelve a la normalidad.',
+        'Tienes experiencia gestionando riesgo de dirección: deberás ajustar deltas dinámicamente (delta hedging).',
+        'El activo tiene soporte y resistencia técnica muy fuertes que delimitan el rango esperado.',
+      ],
+      alerta:'Posición con riesgo ilimitado en ambas direcciones. Una de las más peligrosas — solo para traders experimentados con gestión activa.',
+    },
   },
   long_strangle:{
     name:'Long Strangle',vision:'Alta volatilidad, más barato que straddle',
@@ -356,6 +512,23 @@ const STRATEGIES={
     pnl:(ST,S,K,K2,K3,T,r,sig)=>{const C=bsmPrice(S,K2,T,r,sig,'call'),P=bsmPrice(S,K,T,r,sig,'put');return Math.max(ST-K2,0)+Math.max(K-ST,0)-(C+P)},
     strikes:2,maxGain:'Ilimitada',maxLoss:'C₂ + P₁',
     breakeven:(S,K,K2,K3,T,r,sig)=>{const cost=bsmPrice(S,K2,T,r,sig,'call')+bsmPrice(S,K,T,r,sig,'put');return`P: ${(K-cost).toFixed(2)} | C: ${(K2+cost).toFixed(2)}`},
+    whenToUse:{
+      comprador:[
+        'Idéntico al straddle pero con presupuesto menor — el costo es más bajo porque las opciones son OTM.',
+        'Esperas un movimiento MUY grande (mayor que el straddle requiere) — aquí el breakeven está más alejado.',
+        'Antes de eventos binarios extremos: elecciones, crisis regulatorias, resultados de juicios con consecuencias enormes.',
+        'La diferencia entre strikes (K₁ y K₂) actúa como tu "zona muerta" — toleras que el activo se mueva poco en ese rango sin ganar.',
+        'Cuando la IV ya está moderada pero el evento es lo suficientemente grande para justificar el riesgo.',
+      ],
+      vendedor:[
+        'Cobras menos prima que el straddle (opciones OTM) pero tienes un rango de ganancia más amplio entre K₁ y K₂.',
+        'Mercado en rango con soporte en K₁ y resistencia en K₂ bien identificados técnicamente.',
+        'IV alta en toda la curva — los OTM también están sobrevalorados.',
+        'Prefieres el strangle sobre el straddle porque el rango ganador es más amplio, aunque la prima cobrada es menor.',
+        'Perfecto para índices que históricamente se mueven menos que lo que el mercado de opciones implica.',
+      ],
+      alerta:'Comprador: necesitas movimiento MAYOR que el straddle. Si el activo se mueve "bastante pero no suficiente", pierdes toda la prima.',
+    },
   },
   short_strangle:{
     name:'Short Strangle',vision:'Baja volatilidad, rango amplio',
@@ -365,6 +538,21 @@ const STRATEGIES={
     pnl:(ST,S,K,K2,K3,T,r,sig)=>{const C=bsmPrice(S,K2,T,r,sig,'call'),P=bsmPrice(S,K,T,r,sig,'put');return(C+P)-Math.max(ST-K2,0)-Math.max(K-ST,0)},
     strikes:2,maxGain:'C₂ + P₁',maxLoss:'Ilimitada',
     breakeven:(S,K,K2,K3,T,r,sig)=>{const prem=bsmPrice(S,K2,T,r,sig,'call')+bsmPrice(S,K,T,r,sig,'put');return`P: ${(K-prem).toFixed(2)} | C: ${(K2+prem).toFixed(2)}`},
+    whenToUse:{
+      comprador:[
+        'Al recomprar el strangle para cerrar: cuando la prima ya decayó (Theta ha trabajado) y aseguras la ganancia.',
+        'Si el activo amenaza uno de los strikes — cierra esa pata antes de que sea ejercida.',
+        'Cuando la volatilidad sube inesperadamente y quieres limitar pérdidas recomprando ambas patas.',
+      ],
+      vendedor:[
+        'El activo lleva tiempo en rango definido con soporte y resistencia técnica muy claros.',
+        'IV en percentil alto — cobras primas exageradas en ambos lados (call y put OTM sobrevaloradas).',
+        'Quieres más margen de error que el straddle: el rango ganador [K₁, K₂] es más amplio.',
+        'Mercados con baja tendencia (beta bajo) donde los movimientos extremos son históricamente raros.',
+        'Como estrategia de ingresos pasivos recurrentes en índices maduros con baja volatilidad estructural.',
+      ],
+      alerta:'Riesgo ilimitado en ambas direcciones. Siempre define un stop loss o plan de ajuste ante ruptura de cualquier strike.',
+    },
   },
   long_butterfly:{
     name:'Long Butterfly',vision:'Precio clavado en el centro',
@@ -374,6 +562,21 @@ const STRATEGIES={
     pnl:(ST,S,K,K2,K3,T,r,sig)=>{const C1=bsmPrice(S,K,T,r,sig,'call'),C2=bsmPrice(S,K2,T,r,sig,'call'),C3=bsmPrice(S,K3,T,r,sig,'call');const cost=C1+C3-2*C2;return(Math.max(ST-K,0)+Math.max(ST-K3,0)-2*Math.max(ST-K2,0))-cost},
     strikes:3,maxGain:'(K₂−K₁) − Débito',maxLoss:'Débito neto',
     breakeven:(S,K,K2,K3,T,r,sig)=>{const cost=bsmPrice(S,K,T,r,sig,'call')+bsmPrice(S,K3,T,r,sig,'call')-2*bsmPrice(S,K2,T,r,sig,'call');return`K₁+Déb: ${(K+cost).toFixed(2)} | K₃−Déb: ${(K3-cost).toFixed(2)}`},
+    whenToUse:{
+      comprador:[
+        'Tienes una tesis de precio muy precisa: el activo llegará exactamente a K₂ al vencimiento (o muy cerca).',
+        'El mercado está en rango y tienes un objetivo de precio definido con alta convicción.',
+        'IV baja: el débito neto es pequeño, y la relación riesgo/recompensa puede ser muy favorable si aciertas.',
+        'Quieres exposición casi "quirúrgica" a un precio específico — ninguna otra estrategia es tan eficiente para esto.',
+        'Antes del vencimiento de ciclo cuando el activo está "pinado" cerca de un strike por presión gamma de market makers.',
+      ],
+      vendedor:[
+        'Las dos calls centrales vendidas (K₂) financian las alas compradas — son la fuente del crédito que reduce el débito.',
+        'Si quieres montar el butterfly a crédito neto (raro pero posible con strikes asimétricos), buscas cobrar y ganar fuera del rango.',
+        'Cierra las patas vendidas si el activo se mueve lejos de K₂ — recompra las calls centrales y deja correr las alas.',
+      ],
+      alerta:'Sensibilísimo al precio exacto: si el activo termina en K₁ o K₃, pierdes el débito completo. La precisión es todo.',
+    },
   },
   short_butterfly:{
     name:'Short Butterfly',vision:'Alta volatilidad, movimiento extremo',
@@ -383,6 +586,21 @@ const STRATEGIES={
     pnl:(ST,S,K,K2,K3,T,r,sig)=>{const C1=bsmPrice(S,K,T,r,sig,'call'),C2=bsmPrice(S,K2,T,r,sig,'call'),C3=bsmPrice(S,K3,T,r,sig,'call');const cred=C1+C3-2*C2;return-((Math.max(ST-K,0)+Math.max(ST-K3,0)-2*Math.max(ST-K2,0)))+cred},
     strikes:3,maxGain:'(K₂−K₁) − Crédito',maxLoss:'Crédito neto',
     breakeven:(S,K,K2,K3,T,r,sig)=>{const cred=bsmPrice(S,K,T,r,sig,'call')+bsmPrice(S,K3,T,r,sig,'call')-2*bsmPrice(S,K2,T,r,sig,'call');return`K₁+Cred: ${(K+cred).toFixed(2)} | K₃−Cred: ${(K3-cred).toFixed(2)}`},
+    whenToUse:{
+      comprador:[
+        'Las dos calls centrales compradas (K₂) son la fuente de ganancia al alza del spread — aumentan la exposición central.',
+        'Cierra la posición si el activo se acerca a K₂ — es donde la pérdida es máxima para el short butterfly.',
+        'Si el activo rompe con fuerza por encima de K₃ o cae por debajo de K₁, la posición empieza a ganar.',
+      ],
+      vendedor:[
+        'Esperas un movimiento significativo pero no sabes la dirección — alternativa al straddle con riesgo acotado.',
+        'La IV está baja y el crédito recibido es pequeño, pero el riesgo está perfectamente definido.',
+        'Sirve como apuesta a ruptura de rango con pérdida máxima conocida — más conservador que un straddle desnudo.',
+        'En activos cercanos a niveles de soporte/resistencia clave donde esperas una ruptura inminente.',
+        'Cuando quieres exposición a volatilidad con riesgo limitado, sin el riesgo ilimitado del short straddle.',
+      ],
+      alerta:'La ganancia máxima se da cuando el activo termina exactamente en K₁ o K₃. Rango de ganancia delgado — difícil de calibrar.',
+    },
   },
   iron_condor:{
     name:'Iron Condor',vision:'Rango lateral, cobrar prima',
@@ -396,6 +614,21 @@ const STRATEGIES={
     },
     strikes:3,maxGain:'Crédito total',maxLoss:'Ancho spread − Crédito',
     breakeven:(S,K,K2,K3,T,r,sig)=>{const Ka=K-5;const cred=(bsmPrice(S,K2,T,r,sig,'call')-bsmPrice(S,K3,T,r,sig,'call'))+(bsmPrice(S,K,T,r,sig,'put')-bsmPrice(S,Ka,T,r,sig,'put'));return`Put BE: ${(K-cred).toFixed(2)} | Call BE: ${(K2+cred).toFixed(2)}`},
+    whenToUse:{
+      comprador:[
+        'Al cerrar el iron condor comprando de vuelta las patas vendidas: cuando el crédito ya se erosionó suficiente (50-75%) y quieres asegurar la ganancia.',
+        'Cierra solo el spread amenazado (call o put) si el activo se acerca a uno de los strikes vendidos.',
+        'Ajuste: si el activo se mueve hacia un lado, cierra ese spread y deja el otro — es "rolling" de posición.',
+      ],
+      vendedor:[
+        'Mercado en rango lateral con soporte y resistencia bien definidos — es la estrategia estrella para mercados "aburridos".',
+        'IV en percentil alto (>50-60%): cobras crédito en ambos lados simultáneamente. Es combinar un bear call spread y un bull put spread.',
+        'Gestión de portafolios institucional: permite generar ingresos recurrentes en ciclos de baja volatilidad.',
+        'El riesgo máximo está perfectamente delimitado en ambos lados — nunca habrá sorpresas más allá del ancho del spread.',
+        'Amplísimamente usado en índices (SPX, NDX) por fondos de opciones: el índice raramente se mueve más allá de 2 desviaciones estándar mensuales.',
+      ],
+      alerta:'Si el mercado rompe con fuerza el rango antes del vencimiento, cierra el spread afectado de inmediato — no esperes al vencimiento.',
+    },
   },
   covered_call:{
     name:'Covered Call',vision:'Alcista moderado + ingreso adicional',
@@ -405,6 +638,21 @@ const STRATEGIES={
     pnl:(ST,S,K,K2,K3,T,r,sig)=>{const C=bsmPrice(S,K,T,r,sig,'call');return(ST-S)+C-Math.max(ST-K,0)},
     strikes:1,maxGain:'K − S₀ + C',maxLoss:'S₀ − C',
     breakeven:(S,K,K2,K3,T,r,sig)=>{const C=bsmPrice(S,K,T,r,sig,'call');return`S₀ − C = ${(S-C).toFixed(2)}`},
+    whenToUse:{
+      comprador:[
+        'Eres el dueño del activo subyacente y quieres generar ingreso adicional sobre tu posición larga.',
+        'Aceptas que si el activo sube por encima de K, te "llamarán" (ejercerán) y venderás al precio K — limita el upside.',
+        'Perfecto cuando tienes una posición de largo plazo y el mercado está lateral — la prima compensa la falta de movimiento.',
+        'Reduce el costo base de la posición: cada prima cobrada baja tu precio promedio de compra.',
+        'Úsalo en activos que ya subieron mucho y donde el upside adicional te parece limitado a corto plazo.',
+      ],
+      vendedor:[
+        'En este contexto, el "vendedor" es quien ejerce la call — es el comprador externo que paga la prima.',
+        'El comprador de la call te da derecho a comprar el activo a K. Si el activo supera K, ejerce y te compra a ese precio.',
+        'El comprador se beneficia si el activo supera K + prima — obtiene el activo a un precio total inferior al mercado.',
+      ],
+      alerta:'Si el activo sube explosivamente por encima de K, pierdes el upside adicional — "dejas dinero sobre la mesa". Define K con cuidado.',
+    },
   },
   protective_put:{
     name:'Protective Put',vision:'Cobertura de posición larga',
@@ -414,6 +662,22 @@ const STRATEGIES={
     pnl:(ST,S,K,K2,K3,T,r,sig)=>{const P=bsmPrice(S,K,T,r,sig,'put');return(ST-S)+Math.max(K-ST,0)-P},
     strikes:1,maxGain:'Ilimitada',maxLoss:'S₀ − K + P',
     breakeven:(S,K,K2,K3,T,r,sig)=>{const P=bsmPrice(S,K,T,r,sig,'put');return`S₀ + P = ${(S+P).toFixed(2)}`},
+    whenToUse:{
+      comprador:[
+        'Tienes una posición larga en un activo que quieres conservar, pero temes una caída a corto plazo.',
+        'Es literalmente un "seguro": pagas una prima (P) para garantizar que nunca venderás por debajo de K.',
+        'Antes de eventos de riesgo (elecciones, publicación de resultados) cuando no quieres vender pero tampoco asumir caída total.',
+        'Inversionistas de largo plazo que quieren protección táctica sin liquidar la posición.',
+        'Cuando la prima de la put está baja (IV baja) — el "seguro" es barato, aprovecha para comprarlo.',
+      ],
+      vendedor:[
+        'El vendedor de la put (el que la emite) asume el riesgo de comprar el activo a K si cae por debajo.',
+        'La institución financiera o trader que vende la put recibe la prima a cambio de esa obligación de compra.',
+        'Vender puts sobre activos que ya quieres comprar de todas formas — recibes la prima y, si baja, entras a precio de descuento.',
+        'Si el activo no cae por debajo de K, conservas la prima y no tienes obligación alguna.',
+      ],
+      alerta:'El costo de la protección (prima) reduce tu rentabilidad total. Evalúa si el costo del "seguro" es proporcional al riesgo que cubre.',
+    },
   },
 };
 
@@ -565,8 +829,28 @@ function renderStrategy(id){
     <div class="strat-name">${strat.name}</div>
     <div class="strat-desc">📈 Visión: <strong>${strat.vision}</strong> · ${strat.desc}</div>
   </div>
-  
-  <div class="formula-box">
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.5rem">
+    <div style="background:rgba(0,229,190,0.04);border:1px solid rgba(0,229,190,0.18);border-radius:var(--r2);padding:1.1rem 1.25rem">
+      <div style="font-size:0.65rem;font-weight:600;letter-spacing:1.2px;color:var(--green);text-transform:uppercase;margin-bottom:0.9rem;display:flex;align-items:center;gap:0.5rem">
+        <span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--green)"></span>Comprador — ¿cuándo entrar?
+      </div>
+      <ul style="list-style:none;display:flex;flex-direction:column;gap:0.55rem">
+        ${strat.whenToUse.comprador.map(t=>`<li style="font-size:0.78rem;color:var(--text2);line-height:1.55;padding-left:1rem;position:relative"><span style="position:absolute;left:0;top:0.3em;color:var(--green);font-size:0.6rem">▸</span>${t}</li>`).join('')}
+      </ul>
+    </div>
+    <div style="background:rgba(255,107,107,0.04);border:1px solid rgba(255,107,107,0.18);border-radius:var(--r2);padding:1.1rem 1.25rem">
+      <div style="font-size:0.65rem;font-weight:600;letter-spacing:1.2px;color:var(--red);text-transform:uppercase;margin-bottom:0.9rem;display:flex;align-items:center;gap:0.5rem">
+        <span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--red)"></span>Vendedor — ¿cuándo emitir?
+      </div>
+      <ul style="list-style:none;display:flex;flex-direction:column;gap:0.55rem">
+        ${strat.whenToUse.vendedor.map(t=>`<li style="font-size:0.78rem;color:var(--text2);line-height:1.55;padding-left:1rem;position:relative"><span style="position:absolute;left:0;top:0.3em;color:var(--red);font-size:0.6rem">▸</span>${t}</li>`).join('')}
+      </ul>
+    </div>
+  </div>
+  <div style="background:rgba(255,179,71,0.06);border:1px solid rgba(255,179,71,0.2);border-radius:var(--r);padding:0.65rem 1rem;margin-bottom:1.5rem;font-size:0.76rem;color:#c89040;display:flex;align-items:flex-start;gap:0.6rem">
+    <span style="font-size:0.85rem;margin-top:0.05rem">⚠</span><span>${strat.whenToUse.alerta}</span>
+  </div>
     <div class="formula-title">Fórmula P&L al vencimiento</div>
     ${strat.formula}
   </div>
@@ -791,3 +1075,4 @@ renderStrategy('long_call');
 </script>
 </body>
 </html>
+
