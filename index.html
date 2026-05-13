@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Estrategias con Opciones · SEPI ESE EARF</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Sora:wght@300;400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#0d0f14;--bg2:#13161e;--bg3:#1a1e28;--bg4:#20263a;
+    --accent:#00e5be;--accent2:#7c6fff;--accent3:#ff6b6b;
+    --text:#e8ecf4;--text2:#8892a4;--text3:#4a5568;
+    --border:#2a3348;--border2:#3a4560;
+    --green:#00e5be;--red:#ff6b6b;--blue:#7c6fff;--amber:#ffb347;
+    --font:'Sora',sans-serif;--mono:'JetBrains Mono',monospace;
+    --r:8px;--r2:14px;
+  }
+  body{background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;overflow-x:hidden}
+  
+  /* HEADER */
+  header{background:var(--bg2);border-bottom:1px solid var(--border);padding:0.9rem 2rem;position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between}
+  .header-left{display:flex;flex-direction:column;gap:2px}
+  .logo{font-size:1.05rem;font-weight:700;color:var(--accent);letter-spacing:-0.3px}
+  .subtitle{font-size:0.7rem;color:var(--text2);font-family:var(--mono)}
+  .header-right{text-align:right}
+  .sepi-badge{display:inline-block;font-size:0.6rem;padding:2px 7px;border-radius:3px;background:rgba(0,229,190,0.08);border:1px solid rgba(0,229,190,0.2);color:var(--accent);font-family:var(--mono);letter-spacing:1px;margin-bottom:3px}
+  .institution{font-size:0.75rem;font-weight:600;color:var(--text);letter-spacing:0.3px}
+  .author{font-size:0.68rem;color:var(--text2);font-family:var(--mono);margin-top:1px}
+  
+  /* LAYOUT */
+  .app{display:grid;grid-template-columns:280px 1fr;min-height:calc(100vh - 60px)}
+  
+  /* SIDEBAR */
+  .sidebar{background:var(--bg2);border-right:1px solid var(--border);padding:1rem;overflow-y:auto;height:calc(100vh - 60px);position:sticky;top:60px}
+  .sidebar-section{margin-bottom:1.5rem}
+  .sidebar-title{font-size:0.65rem;font-weight:600;letter-spacing:1.5px;color:var(--text3);text-transform:uppercase;margin-bottom:0.6rem;padding:0 0.4rem}
+  .strat-btn{display:block;width:100%;text-align:left;padding:0.5rem 0.75rem;border:none;background:transparent;color:var(--text2);font-family:var(--font);font-size:0.8rem;border-radius:var(--r);cursor:pointer;transition:all 0.15s;border-left:2px solid transparent}
+  .strat-btn:hover{background:var(--bg3);color:var(--text)}
+  .strat-btn.active{background:var(--bg4);color:var(--accent);border-left-color:var(--accent);font-weight:600}
+  .badge{display:inline-block;font-size:0.6rem;padding:1px 5px;border-radius:3px;margin-left:6px;font-family:var(--mono);vertical-align:middle}
+  .badge-bull{background:rgba(0,229,190,0.12);color:var(--green)}
+  .badge-bear{background:rgba(255,107,107,0.12);color:var(--red)}
+  .badge-neutral{background:rgba(124,111,255,0.12);color:var(--blue)}
+  
+  /* MAIN */
+  .main{padding:2rem;overflow-y:auto}
+  
+  /* CONTROLS */
+  .controls-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1rem;margin-bottom:2rem;background:var(--bg2);padding:1.25rem;border-radius:var(--r2);border:1px solid var(--border)}
+  .ctrl-group{display:flex;flex-direction:column;gap:0.4rem}
+  .ctrl-label{font-size:0.68rem;color:var(--text2);font-family:var(--mono);letter-spacing:0.5px;display:flex;justify-content:space-between}
+  .ctrl-val{color:var(--accent);font-weight:600}
+  input[type=range]{width:100%;accent-color:var(--accent);height:4px;background:var(--border2);border-radius:2px;outline:none;border:none;cursor:pointer;-webkit-appearance:none;appearance:none}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--accent);cursor:pointer;box-shadow:0 0 0 3px rgba(0,229,190,0.15)}
+  
+  /* STRATEGY HEADER */
+  .strat-header{margin-bottom:1.5rem}
+  .strat-name{font-size:1.6rem;font-weight:700;color:var(--text);letter-spacing:-0.5px;margin-bottom:0.3rem}
+  .strat-desc{font-size:0.85rem;color:var(--text2);line-height:1.6}
+  
+  /* METRICS */
+  .metrics-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:0.75rem;margin-bottom:1.5rem}
+  .metric{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);padding:0.9rem 1rem}
+  .metric-label{font-size:0.65rem;color:var(--text3);font-family:var(--mono);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:0.4rem}
+  .metric-value{font-size:1.2rem;font-weight:600;font-family:var(--mono)}
+  .metric-value.positive{color:var(--green)}
+  .metric-value.negative{color:var(--red)}
+  .metric-value.neutral{color:var(--blue)}
+  
+  /* CHARTS */
+  .charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.5rem}
+  .chart-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);padding:1.25rem}
+  .chart-title{font-size:0.75rem;color:var(--text2);font-family:var(--mono);margin-bottom:1rem;display:flex;align-items:center;gap:0.5rem}
+  .chart-title::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent)}
+  .chart-wrap{position:relative;height:220px}
+  
+  /* GREEKS */
+  .greeks-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:0.75rem;margin-bottom:1.5rem}
+  .greek{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);padding:0.8rem;text-align:center}
+  .greek-sym{font-size:1.3rem;color:var(--accent2);font-weight:600;margin-bottom:0.3rem}
+  .greek-name{font-size:0.6rem;color:var(--text3);font-family:var(--mono);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:0.5rem}
+  .greek-val{font-size:1rem;font-family:var(--mono);font-weight:600}
+  .greek-val.pos{color:var(--green)}
+  .greek-val.neg{color:var(--red)}
+  
+  /* THETA SECTION */
+  .theta-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);padding:1.25rem;margin-bottom:1.5rem}
+  
+  /* FORMULA BOX */
+  .formula-box{background:var(--bg3);border:1px solid var(--border2);border-radius:var(--r);padding:1rem 1.25rem;margin-bottom:1.5rem;font-family:var(--mono);font-size:0.82rem;color:var(--text);line-height:1.8}
+  .formula-box .formula-title{font-size:0.65rem;color:var(--accent);text-transform:uppercase;letter-spacing:1px;margin-bottom:0.6rem;font-weight:600}
+  
+  /* INFO TABLE */
+  .info-table{width:100%;border-collapse:collapse;font-size:0.82rem}
+  .info-table th{text-align:left;padding:0.5rem 0.75rem;background:var(--bg3);color:var(--text2);font-size:0.65rem;text-transform:uppercase;letter-spacing:0.8px;font-weight:600;font-family:var(--mono)}
+  .info-table td{padding:0.55rem 0.75rem;border-top:1px solid var(--border)}
+  .info-table tr:hover td{background:var(--bg3)}
+  
+  /* ALL STRATEGIES TABLE */
+  .all-strats{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);overflow:hidden;margin-bottom:1.5rem}
+  .tab-bar{display:flex;gap:0;border-bottom:1px solid var(--border)}
+  .tab-btn{padding:0.65rem 1.25rem;background:transparent;border:none;color:var(--text2);font-family:var(--font);font-size:0.8rem;cursor:pointer;border-bottom:2px solid transparent;transition:all 0.15s}
+  .tab-btn.active{color:var(--accent);border-bottom-color:var(--accent);background:var(--bg3)}
+  .tab-content{display:none;padding:1.25rem}
+  .tab-content.active{display:block}
+  
+  /* DECISION TREE */
+  .tree-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);padding:1.5rem;margin-bottom:1.5rem}
+  .tree-node{display:inline-block;padding:0.4rem 0.9rem;border-radius:20px;font-size:0.78rem;font-weight:600;margin:0.2rem}
+  .tree-question{background:var(--bg4);border:1px solid var(--border2);color:var(--text)}
+  .tree-bull{background:rgba(0,229,190,0.12);border:1px solid rgba(0,229,190,0.25);color:var(--green)}
+  .tree-bear{background:rgba(255,107,107,0.12);border:1px solid rgba(255,107,107,0.25);color:var(--red)}
+  .tree-neutral{background:rgba(124,111,255,0.12);border:1px solid rgba(124,111,255,0.25);color:var(--blue)}
+  .tree-row{display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;margin-bottom:0.75rem;padding-left:1rem;border-left:2px solid var(--border2)}
+  .tree-arrow{color:var(--text3);font-size:0.8rem;margin:0 0.2rem}
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar{width:4px;height:4px}
+  ::-webkit-scrollbar-track{background:var(--bg)}
+  ::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+  
+  @media(max-width:900px){.app{grid-template-columns:1fr}.sidebar{display:none}.charts-grid{grid-template-columns:1fr}.greeks-grid{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <div class="logo">⬡ Estrategias con Opciones Financieras</div>
+    <div class="subtitle">Black-Scholes-Merton · Derivados Estructurados con Trading en Python</div>
+  </div>
+  <div class="header-right">
+    <div class="sepi-badge">SEPI · ESE · EARF</div>
+    <div class="institution">IPN — Escuela Superior de Economía</div>
+    <div class="author">Ana Lorena Jiménez Preciado</div>
+  </div>
+</header>
+
+<div class="app">
+<nav class="sidebar">
+  <div class="sidebar-section">
+    <div class="sidebar-title">Básicas</div>
+    <button class="strat-btn active" onclick="selectStrategy('long_call')">Long Call <span class="badge badge-bull">alcista</span></button>
+    <button class="strat-btn" onclick="selectStrategy('short_call')">Short Call <span class="badge badge-bear">bajista</span></button>
+    <button class="strat-btn" onclick="selectStrategy('long_put')">Long Put <span class="badge badge-bear">bajista</span></button>
+    <button class="strat-btn" onclick="selectStrategy('short_put')">Short Put <span class="badge badge-bull">alcista</span></button>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-title">Spreads Verticales</div>
+    <button class="strat-btn" onclick="selectStrategy('bull_call_spread')">Bull Call Spread <span class="badge badge-bull">débito</span></button>
+    <button class="strat-btn" onclick="selectStrategy('bear_put_spread')">Bear Put Spread <span class="badge badge-bear">débito</span></button>
+    <button class="strat-btn" onclick="selectStrategy('bull_put_spread')">Bull Put Spread <span class="badge badge-bull">crédito</span></button>
+    <button class="strat-btn" onclick="selectStrategy('bear_call_spread')">Bear Call Spread <span class="badge badge-bear">crédito</span></button>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-title">Volatilidad</div>
+    <button class="strat-btn" onclick="selectStrategy('long_straddle')">Long Straddle <span class="badge badge-neutral">alta vol</span></button>
+    <button class="strat-btn" onclick="selectStrategy('short_straddle')">Short Straddle <span class="badge badge-neutral">baja vol</span></button>
+    <button class="strat-btn" onclick="selectStrategy('long_strangle')">Long Strangle <span class="badge badge-neutral">alta vol</span></button>
+    <button class="strat-btn" onclick="selectStrategy('short_strangle')">Short Strangle <span class="badge badge-neutral">baja vol</span></button>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-title">Complejas</div>
+    <button class="strat-btn" onclick="selectStrategy('long_butterfly')">Long Butterfly <span class="badge badge-neutral">lateral</span></button>
+    <button class="strat-btn" onclick="selectStrategy('short_butterfly')">Short Butterfly <span class="badge badge-neutral">vol</span></button>
+    <button class="strat-btn" onclick="selectStrategy('iron_condor')">Iron Condor <span class="badge badge-neutral">crédito</span></button>
+    <button class="strat-btn" onclick="selectStrategy('covered_call')">Covered Call <span class="badge badge-bull">ingreso</span></button>
+    <button class="strat-btn" onclick="selectStrategy('protective_put')">Protective Put <span class="badge badge-bear">cobertura</span></button>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-title">Vista Global</div>
+    <button class="strat-btn" onclick="selectStrategy('dashboard')">📊 Dashboard</button>
+    <button class="strat-btn" onclick="selectStrategy('selector')">🧭 Selector</button>
+  </div>
+</nav>
+
+<main class="main" id="main">
+  <!-- Controls -->
+  <div class="controls-grid" id="controls">
+    <div class="ctrl-group">
+      <div class="ctrl-label">Precio spot (S₀) <span class="ctrl-val" id="val-S">100</span></div>
+      <input type="range" min="50" max="200" step="1" value="100" id="sl-S" oninput="updateAll()">
+    </div>
+    <div class="ctrl-group">
+      <div class="ctrl-label">Strike (K) <span class="ctrl-val" id="val-K">100</span></div>
+      <input type="range" min="50" max="200" step="1" value="100" id="sl-K" oninput="updateAll()">
+    </div>
+    <div class="ctrl-group" id="ctrl-K2-wrap" style="display:none">
+      <div class="ctrl-label">Strike 2 (K₂) <span class="ctrl-val" id="val-K2">105</span></div>
+      <input type="range" min="50" max="200" step="1" value="105" id="sl-K2" oninput="updateAll()">
+    </div>
+    <div class="ctrl-group" id="ctrl-K3-wrap" style="display:none">
+      <div class="ctrl-label">Strike 3 (K₃) <span class="ctrl-val" id="val-K3">110</span></div>
+      <input type="range" min="50" max="200" step="1" value="110" id="sl-K3" oninput="updateAll()">
+    </div>
+    <div class="ctrl-group">
+      <div class="ctrl-label">Volatilidad σ <span class="ctrl-val" id="val-v">25%</span></div>
+      <input type="range" min="5" max="100" step="1" value="25" id="sl-v" oninput="updateAll()">
+    </div>
+    <div class="ctrl-group">
+      <div class="ctrl-label">Tiempo T (meses) <span class="ctrl-val" id="val-T">6</span></div>
+      <input type="range" min="1" max="24" step="1" value="6" id="sl-T" oninput="updateAll()">
+    </div>
+    <div class="ctrl-group">
+      <div class="ctrl-label">Tasa r <span class="ctrl-val" id="val-r">8%</span></div>
+      <input type="range" min="0" max="20" step="0.5" value="8" id="sl-r" oninput="updateAll()">
+    </div>
+  </div>
+
+  <!-- Dynamic content -->
+  <div id="content"></div>
+</main>
+</div>
+
+<script>
+// ── BSM Engine ──────────────────────────────────────────────────────────────
+function normCDF(x){
+  const a1=0.254829592,a2=-0.284496736,a3=1.421413741,a4=-1.453152027,a5=1.061405429,p=0.3275911;
+  const sign=x<0?-1:1;x=Math.abs(x)/Math.sqrt(2);
+  const t=1/(1+p*x);
+  const y=1-(((((a5*t+a4)*t)+a3)*t+a2)*t+a1)*t*Math.exp(-x*x);
+  return 0.5*(1+sign*y);
+}
+function normPDF(x){return Math.exp(-0.5*x*x)/Math.sqrt(2*Math.PI)}
+
+function bsmPrice(S,K,T,r,sigma,type='call'){
+  if(T<=0)return type==='call'?Math.max(S-K,0):Math.max(K-S,0);
+  const d1=(Math.log(S/K)+(r+0.5*sigma*sigma)*T)/(sigma*Math.sqrt(T));
+  const d2=d1-sigma*Math.sqrt(T);
+  if(type==='call')return S*normCDF(d1)-K*Math.exp(-r*T)*normCDF(d2);
+  return K*Math.exp(-r*T)*normCDF(-d2)-S*normCDF(-d1);
+}
+
+function bsmGreeks(S,K,T,r,sigma,type='call'){
+  if(T<=0)return{delta:0,gamma:0,theta:0,vega:0,rho:0};
+  const d1=(Math.log(S/K)+(r+0.5*sigma*sigma)*T)/(sigma*Math.sqrt(T));
+  const d2=d1-sigma*Math.sqrt(T);
+  const phi=normPDF(d1);
+  const delta=type==='call'?normCDF(d1):normCDF(d1)-1;
+  const rho=type==='call'?K*T*Math.exp(-r*T)*normCDF(d2)/100:-K*T*Math.exp(-r*T)*normCDF(-d2)/100;
+  const gamma=phi/(S*sigma*Math.sqrt(T));
+  const theta=(-(S*phi*sigma)/(2*Math.sqrt(T))-r*K*Math.exp(-r*T)*(type==='call'?normCDF(d2):normCDF(-d2)))/365;
+  const vega=S*phi*Math.sqrt(T)/100;
+  return{delta,gamma,theta,vega,rho};
+}
+
+function netGreeks(legs){
+  const net={delta:0,gamma:0,theta:0,vega:0,rho:0};
+  legs.forEach(([qty,S,K,T,r,sigma,type])=>{
+    const g=bsmGreeks(S,K,T,r,sigma,type);
+    Object.keys(net).forEach(k=>net[k]+=qty*g[k]);
+  });
+  return net;
+}
+
+// ── Strategy definitions ────────────────────────────────────────────────────
+const STRATEGIES={
+  long_call:{
+    name:'Long Call',vision:'Alcista fuerte',
+    formula:'P&L = max(S_T − K, 0) − C',
+    desc:'Compra una opción call. Ganancia ilimitada al alza, pérdida máxima limitada a la prima pagada.',
+    legs:(S,K,K2,K3,T,r,sig)=>[[+1,S,K,T,r,sig,'call']],
+    pnl:(ST,S,K,K2,K3,T,r,sig)=>{const C=bsmPrice(S,K,T,r,sig,'call');return Math.max(ST-K,0)-C},
+    strikes:1,
+    maxGain:'Ilimitada',maxLoss:'Prima (C)',
+    breakeven:(S,K,K2,K3,T,r,sig)=>{const C=bsmPrice(S,K,T,r,sig,'call');return`K + C = ${(K+C).toFixed(2)}`},
+  },
+  short_call:{
+    name:'Short Call',vision:'Bajista / Neutral',
+    formula:'P&L = C − max(S_T − K, 0)',
+    desc:'Vende una opción call. Ganancia máxima es la prima cobrada, pérdida ilimitada al alza.',
+    legs:(S,K,K2,K3,T,r,sig)=>[[-1,S,K,T,r,sig,'call']],
+    pnl:(ST,S,K,K2,K3,T,r,sig)=>{const C=bsmPrice(S,K,T,r,sig,'call');return C-Math.max(ST-K,0)},
+    strikes:1,maxGain:'Prima (C)',maxLoss:'Ilimitada',
+    breakeven:(S,K,K2,K3,T,r,sig)=>{const C=bsmPrice(S,K,T,r,sig,'call');return`K + C = ${(K+C).toFixed(2)}`},
+  },
+  long_put:{
+    name:'Long Put',vision:'Bajista fuerte',
+    formula:'P&L = max(K − S_T, 0) − P',
+    desc:'Compra una opción put. Gana cuando el subyacente cae, pérdida máxima es la prima.',
+    legs:(S,K,K2,K3,T,r,sig)=>[[+1,S,K,T,r,sig,'put']],
+    pnl:(ST,S,K,K2,K3,T,r,sig)=>{const P=bsmPrice(S,K,T,r,sig,'put');return Math.max(K-ST,0)-P},
+    strikes:1,maxGain:'K − P',maxLoss:'Prima (P)',
+    breakeven:(S,K,K2,K3,T,r,sig)=>{const P=bsmPrice(S,K,T,r,sig,'put');return`K − P = ${(K-P).toFixed(2)}`},
+  },
+  short_put:{
+    name:'Short Put',vision:'Alcista / Neutral',
+    formula:'P&L = P − max(K − S_T, 0)',
+    desc:'Vende una opción put. Cobra prima, asume riesgo si el subyacente cae.',
+    legs:(S,K,K2,K3,T,r,sig)=>[[-1,S,K,T,r,sig,'put']],
+    pnl:(ST,S,K,K2,K3,T,r,sig)=>{const P=bsmPrice(S,K,T,r,sig,'put');return P-Math.max(K-ST,0)},
+    strikes:1,maxGain:'Prima (P)',maxLoss:'K − P',
+    breakeven:(S,K,K2,K3,T,r,sig)=>{const P=bsmPrice(S,K,T,r,sig,'put');return`K − P = ${(K-P).toFixed(2)}`},
+  },
+  bull_call_spread:{
+    name:'Bull Call Spread',vision:'Alcista moderado (débito)',
+    formula:'P&L = [max(S_T−K₁,0) − max(S_T−K₂,0)] − (C₁−C₂)',
+    desc:'Compra call K₁ + Vende call K₂. Limita ganancia y pérdida. Costo neto en débito.',
+    legs:(S,K,K2,K3,T,r,sig)=>[[+1,S,K,T,r,sig,'call'],[-1,S,K2,T,r,sig,'call']],
+    pnl:(ST,S,K,K2,K3,T,r,sig)=>{const C1=bsmPrice(S,K,T,r,sig,'call'),C2=bsmPrice(S,K2,T,r,sig,'call');return(Math.max(ST-K,0)-Math.max(ST-K2,0))-(C1-C2)},
+    strikes:2,maxGain:'(K₂−K₁) − Débito',maxLoss:'Débito neto',
+    breakeven:(S,K,K2,K3,T,r,sig)=>{const net=bsmPrice(S,K,T,r,sig,'call')-bsmPrice(S,K2,T,r,sig,'call');return`K₁ + Débito = ${(K+net).toFixed(2)}`},
+  },
+  bear_put_spread:{
+    name:'Bear Put Spread',vision:'Bajista moderado (débito)',
+    formula:'P&L = [max(K₂−S_T,0) − max(K₁−S_T,0)] − (P₂−P₁)',
+    desc:'Compra put K₂ + Vende put K₁. Estrategia bajista con costo limitado.',
+    legs:(S,K,K2,K3,T,r,sig)=>[[+1,S,K2,T,r,sig,'put'],[-1,S,K,T,r,sig,'put']],
+    pnl:(ST,S,K,K2,K3,T,r,sig)=>{const P1=bsmPrice(S,K,T,r,sig,'put'),P2=bsmPrice(S,K2,T,r,sig,'put');return(Math.max(K2-ST,0)-Math.max(K-ST,0))-(P2-P1)},
+    strikes:2,maxGain:'(K₂−K₁) − Débito',maxLoss:'Débito neto',
+    breakeven:(S,K,K2,K3,T,r,sig)=>{const net=bsmPrice(S,K2,T,r,sig,'put')-bsmPrice(S,K,T,r,sig,'put');return`K₂ − Débito = ${(K2-net).toFixed(2)}`},
+  },
+  bull_put_spread:{
+    name:'Bull Put Spread',vision:'Alcista moderado (crédito)',
+    formula:'P&L = (P₂−P₁) − [max(K₂−S_T,0) − max(K₁−S_T,0)]',
+    desc:'Vende put K₂ + Compra put K₁. Cobra prima neta, alcista moderado.',
+    legs:(S,K,K2,K3,T,r,sig)=>[[-1,S,K2,T,r,sig,'put'],[+1,S,K,T,r,sig,'put']],
+    pnl:(ST,S,K,K2,K3,T,r,sig)=>{const P1=bsmPrice(S,K,T,r,sig,'put'),P2=bsmPrice(S,K2,T,r,sig,'put');return(P2-P1)-(Math.max(K2-ST,0)-Math.max(K-ST,0))},
+    strikes:2,maxGain:'Crédito neto',maxLoss:'(K₂−K₁) − Crédito',
+    breakeven:(S,K,K2,K3,T,r,sig)=>{const cred=bsmPrice(S,K2,T,r,sig,'put')-bsmPrice(S,K,T,r,sig,'put');return`K₂ − Crédito = ${(K2-cred).toFixed(2)}`},
+  },
+  bear_call_spread:{
+    name:'Bear Call Spread',vision:'Bajista moderado (crédito)',
+    formula:'P&L = (C₁−C₂) − [max(S_T−K₁,0) − max(S_T−K₂,0)]',
+    desc:'Vende call K₁ + Compra call K₂. Cobra prima neta, bajista moderado.',
+    legs:(S,K,K2,K3,T,r,sig)=>[[-1,S,K,T,r,sig,'call'],[+1,S,K2,T,r,sig,'call']],
+    pnl:(ST,S,K,K2,K3,T,r,sig)=>{const C1=bsmPrice(S,K,T,r,sig,'call'),C2=bsmPrice(S,K2,T,r,sig,'call');return(C1-C2)-(Math.max(ST-K,0)-Math.max(ST-K2,0))},
+    strikes:2,maxGain:'Crédito neto',maxLoss:'(K₂−K₁) − Crédito',
+    breakeven:(S,K,K2,K3,T,r,sig)=>{const cred=bsmPrice(S,K,T,r,sig,'call')-bsmPrice(S,K2,T,r,sig,'call');return`K₁ + Crédito = ${(K+cred).toFixed(2)}`},
+  },
+  long_straddle:{
+    name:'Long Straddle',vision:'Alta volatilidad, dirección incierta',
+    formula:'P&L = max(S_T−K,0) + max(K−S_T,0) − (C+P)',
+    desc:'Compra call + put ATM. Gana con movimientos grandes en cualquier dirección.',
+    legs:(S,K,K2,K3,T,r,sig)=>[[+1,S,K,T,r,sig,'call'],[+1,S,K,T,r,sig,'put']],
+    pnl:(ST,S,K,K2,K3,T,r,sig)=>{const C=bsmPrice(S,K,T,r,sig,'call'),P=bsmPrice(S,K,T,r,sig,'put');return Math.max(ST-K,0)+Math.max(K-ST,0)-(C+P)},
+    strikes:1,maxGain:'Ilimitada',maxLoss:'C + P',
+    breakeven:(S,K,K2,K3,T,r,sig)=>{const cost=bsmPrice(S,K,T,r,sig,'call')+bsmPrice(S,K,T,r,sig,'put');return`K±(C+P): ${(K-cost).toFixed(2)} y ${(K+cost).toFixed(2)}`},
+  },
+  short_straddle:{
+    name:'Short Straddle',vision:'Baja volatilidad, mercado lateral',
+    formula:'P&L = (C+P) − max(S_T−K,0) − max(K−S_T,0)',
+    desc:'Vende call + put ATM. Cobra prima total, pierde con movimientos extremos.',
+    legs:(S,K,K2,K3,T,r,sig)=>[[-1,S,K,T,r,sig,'call'],[-1,S,K,T,r,sig,'put']],
+    pnl:(ST,S,K,K2,K3,T,r,sig)=>{const C=bsmPrice(S,K,T,r,sig,'call'),P=bsmPrice(S,K,T,r,sig,'put');return(C+P)-Math.max(ST-K,0)-Math.max(K-ST,0)},
+    strikes:1,maxGain:'C + P',maxLoss:'Ilimitada',
+    breakeven:(S,K,K2,K3,T,r,sig)=>{const prem=bsmPrice(S,K,T,r,sig,'call')+bsmPrice(S,K,T,r,sig,'put');return`K±(C+P): ${(K-prem).toFixed(2)} y ${(K+prem).toFixed(2)}`},
+  },
+  long_strangle:{
+    name:'Long Strangle',vision:'Alta volatilidad, más barato que straddle',
+    formula:'P&L = max(S_T−K₂,0) + max(K₁−S_T,0) − (C₂+P₁)',
+    desc:'Compra call OTM + put OTM. Más barato que straddle, requiere movimiento mayor.',
+    legs:(S,K,K2,K3,T,r,sig)=>[[+1,S,K2,T,r,sig,'call'],[+1,S,K,T,r,sig,'put']],
+    pnl:(ST,S,K,K2,K3,T,r,sig)=>{const C=bsmPrice(S,K2,T,r,sig,'call'),P=bsmPrice(S,K,T,r,sig,'put');return Math.max(ST-K2,0)+Math.max(K-ST,0)-(C+P)},
+    strikes:2,maxGain:'Ilimitada',maxLoss:'C₂ + P₁',
+    breakeven:(S,K,K2,K3,T,r,sig)=>{const cost=bsmPrice(S,K2,T,r,sig,'call')+bsmPrice(S,K,T,r,sig,'put');return`P: ${(K-cost).toFixed(2)} | C: ${(K2+cost).toFixed(2)}`},
+  },
+  short_strangle:{
+    name:'Short Strangle',vision:'Baja volatilidad, rango amplio',
+    formula:'P&L = (C₂+P₁) − max(S_T−K₂,0) − max(K₁−S_T,0)',
+    desc:'Vende call OTM + put OTM. Cobra prima con rango de ganancia más amplio.',
+    legs:(S,K,K2,K3,T,r,sig)=>[[-1,S,K2,T,r,sig,'call'],[-1,S,K,T,r,sig,'put']],
+    pnl:(ST,S,K,K2,K3,T,r,sig)=>{const C=bsmPrice(S,K2,T,r,sig,'call'),P=bsmPrice(S,K,T,r,sig,'put');return(C+P)-Math.max(ST-K2,0)-Math.max(K-ST,0)},
+    strikes:2,maxGain:'C₂ + P₁',maxLoss:'Ilimitada',
+    breakeven:(S,K,K2,K3,T,r,sig)=>{const prem=bsmPrice(S,K2,T,r,sig,'call')+bsmPrice(S,K,T,r,sig,'put');return`P: ${(K-prem).toFixed(2)} | C: ${(K2+prem).toFixed(2)}`},
+  },
+  long_butterfly:{
+    name:'Long Butterfly',vision:'Precio clavado en el centro',
+    formula:'P&L = [max(S_T−K₁,0) − 2·max(S_T−K₂,0) + max(S_T−K₃,0)] − Débito',
+    desc:'Compra call K₁ + Vende 2 calls K₂ + Compra call K₃. Gana máximo si S_T=K₂.',
+    legs:(S,K,K2,K3,T,r,sig)=>[[+1,S,K,T,r,sig,'call'],[-2,S,K2,T,r,sig,'call'],[+1,S,K3,T,r,sig,'call']],
+    pnl:(ST,S,K,K2,K3,T,r,sig)=>{const C1=bsmPrice(S,K,T,r,sig,'call'),C2=bsmPrice(S,K2,T,r,sig,'call'),C3=bsmPrice(S,K3,T,r,sig,'call');const cost=C1+C3-2*C2;return(Math.max(ST-K,0)+Math.max(ST-K3,0)-2*Math.max(ST-K2,0))-cost},
+    strikes:3,maxGain:'(K₂−K₁) − Débito',maxLoss:'Débito neto',
+    breakeven:(S,K,K2,K3,T,r,sig)=>{const cost=bsmPrice(S,K,T,r,sig,'call')+bsmPrice(S,K3,T,r,sig,'call')-2*bsmPrice(S,K2,T,r,sig,'call');return`K₁+Déb: ${(K+cost).toFixed(2)} | K₃−Déb: ${(K3-cost).toFixed(2)}`},
+  },
+  short_butterfly:{
+    name:'Short Butterfly',vision:'Alta volatilidad, movimiento extremo',
+    formula:'P&L = −[max(S_T−K₁,0)−2·max(S_T−K₂,0)+max(S_T−K₃,0)] + Crédito',
+    desc:'Inverso de Long Butterfly. Gana si el precio se mueve lejos del centro.',
+    legs:(S,K,K2,K3,T,r,sig)=>[[-1,S,K,T,r,sig,'call'],[+2,S,K2,T,r,sig,'call'],[-1,S,K3,T,r,sig,'call']],
+    pnl:(ST,S,K,K2,K3,T,r,sig)=>{const C1=bsmPrice(S,K,T,r,sig,'call'),C2=bsmPrice(S,K2,T,r,sig,'call'),C3=bsmPrice(S,K3,T,r,sig,'call');const cred=C1+C3-2*C2;return-((Math.max(ST-K,0)+Math.max(ST-K3,0)-2*Math.max(ST-K2,0)))+cred},
+    strikes:3,maxGain:'(K₂−K₁) − Crédito',maxLoss:'Crédito neto',
+    breakeven:(S,K,K2,K3,T,r,sig)=>{const cred=bsmPrice(S,K,T,r,sig,'call')+bsmPrice(S,K3,T,r,sig,'call')-2*bsmPrice(S,K2,T,r,sig,'call');return`K₁+Cred: ${(K+cred).toFixed(2)} | K₃−Cred: ${(K3-cred).toFixed(2)}`},
+  },
+  iron_condor:{
+    name:'Iron Condor',vision:'Rango lateral, cobrar prima',
+    formula:'P&L = [Cr_Bear_Call + Cr_Bull_Put] − pérdidas al salir del rango',
+    desc:'Vende bear call spread + bull put spread. Gana en rango, pierde fuera de él.',
+    legs:(S,K,K2,K3,T,r,sig)=>{const K4=K3+5;return[[-1,S,K2,T,r,sig,'call'],[+1,S,K3,T,r,sig,'call'],[-1,S,K,T,r,sig,'put'],[+1,S,K-5,T,r,sig,'put']]},
+    pnl:(ST,S,K,K2,K3,T,r,sig)=>{
+      const K4=K3+5,Ka=K-5;
+      const cred=(bsmPrice(S,K2,T,r,sig,'call')-bsmPrice(S,K3,T,r,sig,'call'))+(bsmPrice(S,K,T,r,sig,'put')-bsmPrice(S,Ka,T,r,sig,'put'));
+      return-(Math.max(ST-K2,0)-Math.max(ST-K3,0))-(Math.max(K-ST,0)-Math.max(Ka-ST,0))+cred
+    },
+    strikes:3,maxGain:'Crédito total',maxLoss:'Ancho spread − Crédito',
+    breakeven:(S,K,K2,K3,T,r,sig)=>{const Ka=K-5;const cred=(bsmPrice(S,K2,T,r,sig,'call')-bsmPrice(S,K3,T,r,sig,'call'))+(bsmPrice(S,K,T,r,sig,'put')-bsmPrice(S,Ka,T,r,sig,'put'));return`Put BE: ${(K-cred).toFixed(2)} | Call BE: ${(K2+cred).toFixed(2)}`},
+  },
+  covered_call:{
+    name:'Covered Call',vision:'Alcista moderado + ingreso adicional',
+    formula:'P&L = (S_T − S₀) + C − max(S_T − K, 0)',
+    desc:'Posición larga en subyacente + vende call OTM. Ingreso extra, ganancia limitada.',
+    legs:(S,K,K2,K3,T,r,sig)=>[[-1,S,K,T,r,sig,'call']],
+    pnl:(ST,S,K,K2,K3,T,r,sig)=>{const C=bsmPrice(S,K,T,r,sig,'call');return(ST-S)+C-Math.max(ST-K,0)},
+    strikes:1,maxGain:'K − S₀ + C',maxLoss:'S₀ − C',
+    breakeven:(S,K,K2,K3,T,r,sig)=>{const C=bsmPrice(S,K,T,r,sig,'call');return`S₀ − C = ${(S-C).toFixed(2)}`},
+  },
+  protective_put:{
+    name:'Protective Put',vision:'Cobertura de posición larga',
+    formula:'P&L = (S_T − S₀) + max(K − S_T, 0) − P',
+    desc:'Posición larga + compra put. Protege contra caídas, mantiene upside ilimitado.',
+    legs:(S,K,K2,K3,T,r,sig)=>[[+1,S,K,T,r,sig,'put']],
+    pnl:(ST,S,K,K2,K3,T,r,sig)=>{const P=bsmPrice(S,K,T,r,sig,'put');return(ST-S)+Math.max(K-ST,0)-P},
+    strikes:1,maxGain:'Ilimitada',maxLoss:'S₀ − K + P',
+    breakeven:(S,K,K2,K3,T,r,sig)=>{const P=bsmPrice(S,K,T,r,sig,'put');return`S₀ + P = ${(S+P).toFixed(2)}`},
+  },
+};
+
+// ── State ───────────────────────────────────────────────────────────────────
+let currentStrat='long_call';
+let pnlChart=null,thetaChart=null,greeksChart=null;
+
+function getParams(){
+  const S=+document.getElementById('sl-S').value;
+  const K=+document.getElementById('sl-K').value;
+  const K2=+document.getElementById('sl-K2').value;
+  const K3=+document.getElementById('sl-K3').value;
+  const sigma=+document.getElementById('sl-v').value/100;
+  const T=+document.getElementById('sl-T').value/12;
+  const r=+document.getElementById('sl-r').value/100;
+  return{S,K,K2,K3,sigma,T,r};
+}
+
+function updateSliderLabels(){
+  const p=getParams();
+  document.getElementById('val-S').textContent=p.S;
+  document.getElementById('val-K').textContent=p.K;
+  document.getElementById('val-K2').textContent=p.K2;
+  document.getElementById('val-K3').textContent=p.K3;
+  document.getElementById('val-v').textContent=(p.sigma*100).toFixed(0)+'%';
+  document.getElementById('val-T').textContent=Math.round(+document.getElementById('sl-T').value);
+  document.getElementById('val-r').textContent=(p.r*100).toFixed(1)+'%';
+}
+
+function selectStrategy(id){
+  currentStrat=id;
+  document.querySelectorAll('.strat-btn').forEach(b=>{
+    b.classList.toggle('active',b.getAttribute('onclick').includes("'"+id+"'"));
+  });
+  // Show/hide extra K sliders
+  const s=STRATEGIES[id];
+  const show2=s&&s.strikes>=2;
+  const show3=s&&s.strikes>=3;
+  document.getElementById('ctrl-K2-wrap').style.display=show2?'':'none';
+  document.getElementById('ctrl-K3-wrap').style.display=show3?'':'none';
+  document.getElementById('controls').style.display=(id==='dashboard'||id==='selector')?'none':'';
+  renderContent();
+}
+
+function updateAll(){
+  updateSliderLabels();
+  renderContent();
+}
+
+// ── Greeks interpretation ────────────────────────────────────────────────────
+function greekBar(val,max){
+  const pct=Math.min(Math.abs(val)/max*100,100);
+  const col=val>=0?'var(--green)':'var(--red)';
+  return `<div style="height:4px;background:var(--border2);border-radius:2px;margin-top:6px"><div style="height:4px;width:${pct.toFixed(1)}%;background:${col};border-radius:2px;transition:width 0.3s"></div></div>`;
+}
+
+const GREEK_CONTEXT={
+  delta:{
+    sym:'Δ Delta',color:'#00e5be',
+    interpret:(v,id)=>{
+      const dir=v>0?'larga (positiva)':'corta (negativa)';
+      const mag=Math.abs(v);
+      let sens=mag<0.2?'baja exposición direccional':mag<0.5?'exposición moderada':mag<0.8?'alta exposición direccional':'muy alta exposición (casi lineal)';
+      return`Delta ${v>=0?'+':''}${v.toFixed(4)} → posición ${dir}. Por cada $1 que suba el subyacente, la estrategia cambia ~$${Math.abs(v).toFixed(3)}. ${sens.charAt(0).toUpperCase()+sens.slice(1)}.`;
+    },absMax:1
+  },
+  gamma:{
+    sym:'Γ Gamma',color:'#7c6fff',
+    interpret:(v,id)=>{
+      const sign=v>=0?'positivo':'negativo';
+      const effect=v>=0
+        ?'Delta aumenta cuando el mercado sube (posición se vuelve más larga), beneficia movimientos bruscos.'
+        :'Delta se reduce cuando el mercado sube (posición se acorta), perjudica movimientos bruscos.';
+      return`Gamma ${v>=0?'+':''}${v.toFixed(4)} (${sign}). ${effect} Máximo cerca del strike ATM, se acerca a 0 lejos del dinero o al vencimiento.`;
+    },absMax:0.05
+  },
+  theta:{
+    sym:'Θ Theta',color:'#ffb347',
+    interpret:(v,id)=>{
+      const sign=v>=0?'positivo (cobrador de tiempo)':'negativo (pagador de tiempo)';
+      return`Theta ${v>=0?'+':''}${v.toFixed(4)}/día (${sign}). Cada día que pasa, la estrategia ${v>=0?'gana':'pierde'} ~$${Math.abs(v).toFixed(4)} por el paso del tiempo (asumiendo todo lo demás constante). ${v<0?'El tiempo juega en contra — la prima se erosiona diariamente.':'El tiempo juega a favor — la estrategia se beneficia del decaimiento temporal.'}`;
+    },absMax:0.1
+  },
+  vega:{
+    sym:'ν Vega',color:'#00b4d8',
+    interpret:(v,id)=>{
+      const sign=v>=0?'larga en volatilidad':'corta en volatilidad';
+      return`Vega ${v>=0?'+':''}${v.toFixed(4)} por 1% de vol (${sign}). Si la volatilidad implícita sube 1 punto porcentual, la estrategia ${v>=0?'gana':'pierde'} ~$${Math.abs(v).toFixed(4)}. ${v>0?'Conviene que haya más incertidumbre en el mercado.':'Conviene que el mercado esté tranquilo y la volatilidad baje.'}`;
+    },absMax:0.5
+  },
+  rho:{
+    sym:'ρ Rho',color:'#ff8fa3',
+    interpret:(v,id)=>{
+      return`Rho ${v>=0?'+':''}${v.toFixed(4)} por 1% de tasa (sensibilidad a tasas de interés). Si la tasa libre de riesgo sube 1%, la estrategia ${v>=0?'gana':'pierde'} ~$${Math.abs(v*100).toFixed(4)}. Generalmente el de menor impacto en el corto plazo.`;
+    },absMax:0.2
+  }
+};
+
+function buildGreeksInterpretation(greeks,stratId){
+  return Object.entries(GREEK_CONTEXT).map(([key,cfg])=>{
+    const val=greeks[key];
+    const text=cfg.interpret(val,stratId);
+    const bar=greekBar(val,cfg.absMax);
+    const signColor=val>=0?'var(--green)':'var(--red)';
+    return `<div style="background:var(--bg3);border:1px solid var(--border2);border-radius:var(--r);padding:0.9rem 1rem">
+      <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:0.4rem">
+        <span style="font-size:0.85rem;font-weight:600;color:${cfg.color}">${cfg.sym}</span>
+        <span style="font-size:0.85rem;font-family:var(--mono);font-weight:600;color:${signColor}">${val>=0?'+':''}${val.toFixed(4)}</span>
+      </div>
+      ${bar}
+      <p style="font-size:0.75rem;color:var(--text2);line-height:1.6;margin-top:0.6rem">${text}</p>
+    </div>`;
+  }).join('');
+}
+
+// ── Render ──────────────────────────────────────────────────────────────────
+function renderContent(){
+  if(currentStrat==='dashboard'){renderDashboard();return}
+  if(currentStrat==='selector'){renderSelector();return}
+  renderStrategy(currentStrat);
+}
+
+function renderStrategy(id){
+  const strat=STRATEGIES[id];
+  const{S,K,K2,K3,sigma,T,r}=getParams();
+  
+  const nPts=300;
+  const lo=Math.max(10,S*0.5),hi=S*1.6;
+  const SArr=Array.from({length:nPts},(_, i)=>lo+(hi-lo)*i/(nPts-1));
+  const pnlArr=SArr.map(st=>strat.pnl(st,S,K,K2,K3,T,r,sigma));
+  
+  const maxPnl=Math.max(...pnlArr);
+  const minPnl=Math.min(...pnlArr);
+  const legs=strat.legs(S,K,K2,K3,T,r,sigma);
+  const greeks=netGreeks(legs);
+  const premium=legs.reduce((a,[qty,s,k,t,ri,sig,tp])=>a+qty*bsmPrice(s,k,t,ri,sig,tp),0);
+  const beText=strat.breakeven(S,K,K2,K3,T,r,sigma);
+  
+  // Theta decay data (5 time slices)
+  const times=[T,T*0.75,T*0.5,T*0.25,0.005].filter(t=>t>0);
+  const tColors=['#00e5be','#7c6fff','#ffb347','#ff8fa3','#ff6b6b'];
+  const tLabels=['Inicio','75% tiempo','50% tiempo','25% tiempo','Vencimiento'];
+  const thetaData=times.map((ti,i)=>({
+    label:tLabels[i],borderColor:tColors[i],data:SArr.map(st=>strat.pnl(st,S,K,K2,K3,ti,r,sigma)),tension:0.3,borderWidth:1.5,pointRadius:0
+  }));
+  
+  document.getElementById('content').innerHTML=`
+  <div class="strat-header">
+    <div class="strat-name">${strat.name}</div>
+    <div class="strat-desc">📈 Visión: <strong>${strat.vision}</strong> · ${strat.desc}</div>
+  </div>
+  
+  <div class="formula-box">
+    <div class="formula-title">Fórmula P&L al vencimiento</div>
+    ${strat.formula}
+  </div>
+  
+  <div class="metrics-row">
+    <div class="metric"><div class="metric-label">Prima neta</div><div class="metric-value ${premium>=0?'positive':'negative'}">${premium.toFixed(4)}</div></div>
+    <div class="metric"><div class="metric-label">Ganancia máx</div><div class="metric-value positive">${strat.maxGain}</div></div>
+    <div class="metric"><div class="metric-label">Pérdida máx</div><div class="metric-value negative">${strat.maxLoss}</div></div>
+    <div class="metric"><div class="metric-label">Breakeven</div><div class="metric-value neutral" style="font-size:0.85rem">${beText}</div></div>
+    <div class="metric"><div class="metric-label">P&L máx sim.</div><div class="metric-value ${maxPnl>=0?'positive':'negative'}">${maxPnl.toFixed(2)}</div></div>
+    <div class="metric"><div class="metric-label">P&L mín sim.</div><div class="metric-value ${minPnl>=0?'positive':'negative'}">${minPnl.toFixed(2)}</div></div>
+  </div>
+  
+  <div class="charts-grid">
+    <div class="chart-card">
+      <div class="chart-title">P&L al vencimiento</div>
+      <div class="chart-wrap"><canvas id="pnlChart" role="img" aria-label="Gráfica P&L al vencimiento para ${strat.name}"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Theta decay — valor en el tiempo</div>
+      <div class="chart-wrap"><canvas id="thetaChart" role="img" aria-label="Evolución temporal del P&L para ${strat.name}"></canvas></div>
+    </div>
+  </div>
+  
+  <div class="greeks-grid">
+    ${[['Δ','Delta','delta'],['Γ','Gamma','gamma'],['Θ','Theta','theta'],['ν','Vega','vega'],['ρ','Rho','rho']].map(([sym,name,key])=>`
+    <div class="greek">
+      <div class="greek-sym">${sym}</div>
+      <div class="greek-name">${name}</div>
+      <div class="greek-val ${greeks[key]>=0?'pos':'neg'}">${greeks[key].toFixed(4)}</div>
+    </div>`).join('')}
+  </div>
+  
+  <div class="chart-card" style="margin-bottom:1.5rem">
+    <div class="chart-title">Griegas — perfil por precio del subyacente</div>
+    <div class="chart-wrap" style="height:200px"><canvas id="greeksChart" role="img" aria-label="Griegas Delta y Gamma vs precio para ${strat.name}"></canvas></div>
+  </div>
+
+  <div style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);padding:1.25rem;margin-bottom:1.5rem">
+    <div class="chart-title" style="margin-bottom:1.2rem">Interpretación de griegas para esta estrategia</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:0.75rem">
+      ${buildGreeksInterpretation(greeks,id)}
+    </div>
+  </div>
+  `;
+  
+  // Build charts
+  setTimeout(()=>{
+    // PnL chart
+    if(pnlChart){pnlChart.destroy();pnlChart=null}
+    const ctx1=document.getElementById('pnlChart');
+    if(ctx1){
+      const colors=pnlArr.map(v=>v>=0?'rgba(0,229,190,0.7)':'rgba(255,107,107,0.7)');
+      pnlChart=new Chart(ctx1,{
+        type:'line',
+        data:{labels:SArr.map(s=>s.toFixed(1)),datasets:[
+          {data:pnlArr,borderColor:'#e8ecf4',backgroundColor:function(ctx){const y=ctx.parsed?.y;return y===undefined?'transparent':y>=0?'rgba(0,229,190,0.1)':'rgba(255,107,107,0.1)'},borderWidth:2,pointRadius:0,tension:0.3,fill:true},
+          {data:SArr.map(()=>0),borderColor:'rgba(255,255,255,0.15)',borderWidth:1,pointRadius:0,borderDash:[4,4]},
+        ]},
+        options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:v=>'P&L: '+v.raw.toFixed(2),title:v=>'S_T = '+v[0].label}}},scales:{x:{ticks:{color:'#8892a4',maxTicksLimit:8,font:{size:10}},grid:{color:'rgba(255,255,255,0.04)'}},y:{ticks:{color:'#8892a4',font:{size:10}},grid:{color:'rgba(255,255,255,0.04)'}}}}
+      });
+    }
+    
+    // Theta chart
+    if(thetaChart){thetaChart.destroy();thetaChart=null}
+    const ctx2=document.getElementById('thetaChart');
+    if(ctx2){
+      thetaChart=new Chart(ctx2,{
+        type:'line',
+        data:{labels:SArr.map(s=>s.toFixed(0)),datasets:thetaData},
+        options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{color:'#8892a4',font:{size:10},boxWidth:10}}},scales:{x:{ticks:{color:'#8892a4',maxTicksLimit:8,font:{size:10}},grid:{color:'rgba(255,255,255,0.04)'}},y:{ticks:{color:'#8892a4',font:{size:10}},grid:{color:'rgba(255,255,255,0.04)'}}}}
+      });
+    }
+    
+    // Greeks chart
+    if(greeksChart){greeksChart.destroy();greeksChart=null}
+    const ctx3=document.getElementById('greeksChart');
+    if(ctx3){
+      const deltaArr=SArr.map(st=>{const ls=strat.legs(st,K,K2,K3,T,r,sigma);return netGreeks(ls).delta});
+      const gammaArr=SArr.map(st=>{const ls=strat.legs(st,K,K2,K3,T,r,sigma);return netGreeks(ls).gamma*20});
+      greeksChart=new Chart(ctx3,{
+        type:'line',
+        data:{labels:SArr.map(s=>s.toFixed(0)),datasets:[
+          {label:'Delta (Δ)',data:deltaArr,borderColor:'#00e5be',borderWidth:1.5,pointRadius:0,tension:0.3},
+          {label:'Gamma ×20 (Γ)',data:gammaArr,borderColor:'#7c6fff',borderWidth:1.5,pointRadius:0,tension:0.3,borderDash:[5,3]},
+        ]},
+        options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{color:'#8892a4',font:{size:10},boxWidth:10}}},scales:{x:{ticks:{color:'#8892a4',maxTicksLimit:8,font:{size:10}},grid:{color:'rgba(255,255,255,0.04)'}},y:{ticks:{color:'#8892a4',font:{size:10}},grid:{color:'rgba(255,255,255,0.04)'}}}}
+      });
+    }
+  },50);
+}
+
+// ── Dashboard ────────────────────────────────────────────────────────────────
+function renderDashboard(){
+  const{S,K,K2,K3,sigma,T,r}=getParams();
+  const nPts=200;
+  const lo=S*0.5,hi=S*1.6;
+  const SArr=Array.from({length:nPts},(_, i)=>lo+(hi-lo)*i/(nPts-1));
+  
+  const colors=['#00e5be','#ff6b6b','#7c6fff','#ffb347','#00b4d8','#e63946','#06d6a0','#ffd166','#118ab2','#ef476f','#26d07c','#fca311','#1a759f','#d62839','#4cc9f0','#f4a261','#2ec4b6'];
+  const ids=Object.keys(STRATEGIES);
+  
+  let html=`<h2 style="font-size:1.3rem;font-weight:700;margin-bottom:1.5rem;color:var(--text)">Dashboard — Comparativa de 17 Estrategias</h2>
+  <div style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);padding:1.25rem;margin-bottom:1.5rem">
+    <div class="chart-title">P&L al vencimiento — todas las estrategias</div>
+    <div style="position:relative;height:320px"><canvas id="dashChart" role="img" aria-label="Comparativa P&L todas las estrategias"></canvas></div>
+  </div>
+  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:0.75rem">`;
+  
+  ids.forEach((id,i)=>{
+    const strat=STRATEGIES[id];
+    const pnlArr=SArr.map(st=>strat.pnl(st,S,K,K2,K3,T,r,sigma));
+    const mx=Math.max(...pnlArr).toFixed(2);
+    const mn=Math.min(...pnlArr).toFixed(2);
+    html+=`<div class="metric" style="cursor:pointer" onclick="selectStrategy('${id}')">
+      <div class="metric-label" style="color:${colors[i]}">${strat.name}</div>
+      <div style="font-size:0.72rem;color:var(--text2);margin-bottom:0.4rem">${strat.vision}</div>
+      <div style="display:flex;gap:1rem;font-family:var(--mono);font-size:0.85rem">
+        <span style="color:var(--green)">↑ ${mx}</span>
+        <span style="color:var(--red)">↓ ${mn}</span>
+      </div>
+    </div>`;
+  });
+  html+='</div>';
+  document.getElementById('content').innerHTML=html;
+  
+  setTimeout(()=>{
+    const ctx=document.getElementById('dashChart');
+    if(ctx){
+      new Chart(ctx,{
+        type:'line',
+        data:{labels:SArr.map(s=>s.toFixed(0)),datasets:ids.map((id,i)=>({
+          label:STRATEGIES[id].name,
+          data:SArr.map(st=>STRATEGIES[id].pnl(st,S,K,K2,K3,T,r,sigma)),
+          borderColor:colors[i],borderWidth:1.2,pointRadius:0,tension:0.3
+        }))},
+        options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{color:'#8892a4',font:{size:9},boxWidth:8,padding:6}}},scales:{x:{ticks:{color:'#8892a4',maxTicksLimit:8,font:{size:10}},grid:{color:'rgba(255,255,255,0.03)'}},y:{ticks:{color:'#8892a4',font:{size:10}},grid:{color:'rgba(255,255,255,0.03)'}}}}
+      });
+    }
+  },50);
+}
+
+// ── Selector ─────────────────────────────────────────────────────────────────
+function renderSelector(){
+  document.getElementById('content').innerHTML=`
+  <h2 style="font-size:1.3rem;font-weight:700;margin-bottom:1.5rem">Árbol de decisión — ¿Qué estrategia usar?</h2>
+  
+  <div class="tree-card">
+    <div style="font-size:0.75rem;color:var(--text2);margin-bottom:1rem;font-family:var(--mono)">PASO 1 · Visión de mercado</div>
+    <div style="display:flex;flex-wrap:wrap;gap:0.75rem;margin-bottom:1.5rem">
+      <span class="tree-node tree-bull">📈 Alcista fuerte → <strong>Long Call, Long Put</strong></span>
+      <span class="tree-node tree-bull">📈 Alcista moderado → <strong>Bull Call Spread, Bull Put Spread, Covered Call, Short Put</strong></span>
+      <span class="tree-node tree-bear">📉 Bajista fuerte → <strong>Long Put, Bear Put Spread</strong></span>
+      <span class="tree-node tree-bear">📉 Bajista moderado → <strong>Bear Call Spread, Bear Put Spread</strong></span>
+      <span class="tree-node tree-neutral">⟺ Lateral / Neutral → <strong>Short Straddle, Long Butterfly, Iron Condor, Short Strangle</strong></span>
+    </div>
+    <div style="font-size:0.75rem;color:var(--text2);margin-bottom:1rem;font-family:var(--mono)">PASO 2 · Expectativa de volatilidad</div>
+    <div style="display:flex;flex-wrap:wrap;gap:0.75rem;margin-bottom:1.5rem">
+      <span class="tree-node tree-neutral">🔥 Alta vol ATM → <strong>Long Straddle</strong></span>
+      <span class="tree-node tree-neutral">🔥 Alta vol OTM → <strong>Long Strangle</strong></span>
+      <span class="tree-node tree-neutral">❄️ Baja vol ATM → <strong>Short Straddle</strong></span>
+      <span class="tree-node tree-neutral">❄️ Baja vol OTM → <strong>Short Strangle, Iron Condor</strong></span>
+    </div>
+    <div style="font-size:0.75rem;color:var(--text2);margin-bottom:1rem;font-family:var(--mono)">PASO 3 · Posición en el subyacente</div>
+    <div style="display:flex;flex-wrap:wrap;gap:0.75rem">
+      <span class="tree-node tree-bull">Larga + quiere ingreso → <strong>Covered Call</strong></span>
+      <span class="tree-node tree-bear">Larga + quiere cobertura → <strong>Protective Put</strong></span>
+    </div>
+  </div>
+  
+  <div class="all-strats">
+    <div class="tab-bar">
+      <button class="tab-btn active" onclick="showTab('tab-bull')">Alcistas</button>
+      <button class="tab-btn" onclick="showTab('tab-bear')">Bajistas</button>
+      <button class="tab-btn" onclick="showTab('tab-neutral')">Neutral / Vol</button>
+    </div>
+    <div id="tab-bull" class="tab-content active">
+      <table class="info-table" style="width:100%">
+        <tr><th>Estrategia</th><th>Fuerza</th><th>Tipo</th><th>Ganancia máx</th><th>Pérdida máx</th></tr>
+        <tr><td onclick="selectStrategy('long_call')" style="cursor:pointer;color:var(--accent)">Long Call</td><td>Fuerte</td><td>Débito</td><td>Ilimitada</td><td>Prima</td></tr>
+        <tr><td onclick="selectStrategy('bull_call_spread')" style="cursor:pointer;color:var(--accent)">Bull Call Spread</td><td>Moderado</td><td>Débito</td><td>(K₂−K₁) − Débito</td><td>Débito</td></tr>
+        <tr><td onclick="selectStrategy('bull_put_spread')" style="cursor:pointer;color:var(--accent)">Bull Put Spread</td><td>Moderado</td><td>Crédito</td><td>Crédito</td><td>(K₂−K₁) − Crédito</td></tr>
+        <tr><td onclick="selectStrategy('covered_call')" style="cursor:pointer;color:var(--accent)">Covered Call</td><td>Moderado</td><td>Ingreso</td><td>K − S₀ + Prima</td><td>S₀ − Prima</td></tr>
+        <tr><td onclick="selectStrategy('short_put')" style="cursor:pointer;color:var(--accent)">Short Put</td><td>Neutral-alcista</td><td>Crédito</td><td>Prima</td><td>K − Prima</td></tr>
+      </table>
+    </div>
+    <div id="tab-bear" class="tab-content">
+      <table class="info-table" style="width:100%">
+        <tr><th>Estrategia</th><th>Fuerza</th><th>Tipo</th><th>Ganancia máx</th><th>Pérdida máx</th></tr>
+        <tr><td onclick="selectStrategy('long_put')" style="cursor:pointer;color:var(--red)">Long Put</td><td>Fuerte</td><td>Débito</td><td>K − Prima</td><td>Prima</td></tr>
+        <tr><td onclick="selectStrategy('bear_put_spread')" style="cursor:pointer;color:var(--red)">Bear Put Spread</td><td>Moderado</td><td>Débito</td><td>(K₂−K₁) − Débito</td><td>Débito</td></tr>
+        <tr><td onclick="selectStrategy('bear_call_spread')" style="cursor:pointer;color:var(--red)">Bear Call Spread</td><td>Moderado</td><td>Crédito</td><td>Crédito</td><td>(K₂−K₁) − Crédito</td></tr>
+        <tr><td onclick="selectStrategy('short_call')" style="cursor:pointer;color:var(--red)">Short Call</td><td>Bajista</td><td>Crédito</td><td>Prima</td><td>Ilimitada</td></tr>
+        <tr><td onclick="selectStrategy('protective_put')" style="cursor:pointer;color:var(--red)">Protective Put</td><td>Cobertura</td><td>Débito</td><td>Ilimitada</td><td>S₀ − K + Prima</td></tr>
+      </table>
+    </div>
+    <div id="tab-neutral" class="tab-content">
+      <table class="info-table" style="width:100%">
+        <tr><th>Estrategia</th><th>Expectativa</th><th>Tipo</th><th>Ganancia máx</th><th>Pérdida máx</th></tr>
+        <tr><td onclick="selectStrategy('long_straddle')" style="cursor:pointer;color:var(--blue)">Long Straddle</td><td>Alta vol ATM</td><td>Débito</td><td>Ilimitada</td><td>C + P</td></tr>
+        <tr><td onclick="selectStrategy('long_strangle')" style="cursor:pointer;color:var(--blue)">Long Strangle</td><td>Alta vol OTM</td><td>Débito</td><td>Ilimitada</td><td>C + P</td></tr>
+        <tr><td onclick="selectStrategy('short_straddle')" style="cursor:pointer;color:var(--blue)">Short Straddle</td><td>Baja vol ATM</td><td>Crédito</td><td>C + P</td><td>Ilimitada</td></tr>
+        <tr><td onclick="selectStrategy('short_strangle')" style="cursor:pointer;color:var(--blue)">Short Strangle</td><td>Baja vol OTM</td><td>Crédito</td><td>C + P</td><td>Ilimitada</td></tr>
+        <tr><td onclick="selectStrategy('long_butterfly')" style="cursor:pointer;color:var(--blue)">Long Butterfly</td><td>Precio en K₂</td><td>Débito</td><td>(K₂−K₁) − Débito</td><td>Débito</td></tr>
+        <tr><td onclick="selectStrategy('short_butterfly')" style="cursor:pointer;color:var(--blue)">Short Butterfly</td><td>Alta vol</td><td>Crédito</td><td>Crédito</td><td>(K₂−K₁) − Crédito</td></tr>
+        <tr><td onclick="selectStrategy('iron_condor')" style="cursor:pointer;color:var(--blue)">Iron Condor</td><td>Rango lateral</td><td>Crédito</td><td>Crédito</td><td>Ancho spread − Crédito</td></tr>
+      </table>
+    </div>
+  </div>`;
+}
+
+function showTab(id){
+  document.querySelectorAll('.tab-content').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  event.target.classList.add('active');
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+updateSliderLabels();
+renderStrategy('long_call');
+</script>
+</body>
+</html>
