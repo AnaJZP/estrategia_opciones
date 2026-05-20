@@ -200,12 +200,12 @@
       <input type="range" min="5" max="100" step="1" value="25" id="sl-v" oninput="updateAll()">
     </div>
     <div class="ctrl-group">
-      <div class="ctrl-label">Tiempo T (meses) <span class="ctrl-val" id="val-T">6</span></div>
-      <input type="range" min="1" max="24" step="1" value="6" id="sl-T" oninput="updateAll()">
+      <div class="ctrl-label">Tiempo T (meses) <span class="ctrl-val" id="val-T">3</span></div>
+      <input type="range" min="1" max="24" step="1" value="3" id="sl-T" oninput="updateAll()">
     </div>
     <div class="ctrl-group">
-      <div class="ctrl-label">Tasa r <span class="ctrl-val" id="val-r">8%</span></div>
-      <input type="range" min="0" max="20" step="0.5" value="8" id="sl-r" oninput="updateAll()">
+      <div class="ctrl-label">Tasa r <span class="ctrl-val" id="val-r">5%</span></div>
+      <input type="range" min="0" max="20" step="0.5" value="5" id="sl-r" oninput="updateAll()">
     </div>
   </div>
 
@@ -254,6 +254,55 @@ function netGreeks(legs){
   });
   return net;
 }
+
+// ── Breakeven finder & Chart plugin ─────────────────────────────────────────
+function findBreakevens(strat,S,K,K2,K3,T,r,sigma){
+  const n=1000;
+  const lo=Math.max(1,S*0.3),hi=S*2;
+  const result=[];
+  let prev=strat.pnl(lo,S,K,K2,K3,T,r,sigma);
+  for(let i=1;i<=n;i++){
+    const st=lo+(hi-lo)*i/n;
+    const curr=strat.pnl(st,S,K,K2,K3,T,r,sigma);
+    if((prev<0&&curr>=0)||(prev>=0&&curr<0)){
+      const prevSt=lo+(hi-lo)*(i-1)/n;
+      const be=prevSt+(0-prev)/(curr-prev)*(st-prevSt);
+      result.push(Math.round(be*100)/100);
+    }
+    prev=curr;
+  }
+  return result;
+}
+
+const breakEvenPlugin={
+  id:'breakEvenLines',
+  afterDraw(chart){
+    const beOpts=chart.config.options?.plugins?.breakEvenLines;
+    if(!beOpts||!beOpts.values||beOpts.values.length===0)return;
+    const{ctx}=chart;
+    const xScale=chart.scales.x;
+    const yScale=chart.scales.y;
+    const labels=chart.data.labels.map(Number);
+    beOpts.values.forEach(beVal=>{
+      let closestIdx=0,minDiff=Infinity;
+      labels.forEach((l,i)=>{const d=Math.abs(l-beVal);if(d<minDiff){minDiff=d;closestIdx=i}});
+      const x=xScale.getPixelForValue(closestIdx);
+      ctx.save();
+      ctx.beginPath();
+      ctx.setLineDash([6,4]);
+      ctx.strokeStyle='#ffb347';
+      ctx.lineWidth=1.5;
+      ctx.moveTo(x,yScale.top);
+      ctx.lineTo(x,yScale.bottom);
+      ctx.stroke();
+      ctx.fillStyle='#ffb347';
+      ctx.font='600 10px "JetBrains Mono",monospace';
+      ctx.textAlign='center';
+      ctx.fillText('BE '+beVal.toFixed(1),x,yScale.top-6);
+      ctx.restore();
+    });
+  }
+};
 
 // ── Strategy definitions ────────────────────────────────────────────────────
 const STRATEGIES={
@@ -683,7 +732,7 @@ const STRATEGIES={
 
 // ── State ───────────────────────────────────────────────────────────────────
 let currentStrat='long_call';
-let pnlChart=null,thetaChart=null,greeksChart=null;
+let pnlChart=null,pnlChartSeller=null,thetaChart=null,greeksChart=null;
 
 function getParams(){
   const S=+document.getElementById('sl-S').value;
@@ -738,40 +787,89 @@ const GREEK_CONTEXT={
   delta:{
     sym:'Δ Delta',color:'#00e5be',
     interpret:(v,id)=>{
-      const dir=v>0?'larga (positiva)':'corta (negativa)';
-      const mag=Math.abs(v);
-      let sens=mag<0.2?'baja exposición direccional':mag<0.5?'exposición moderada':mag<0.8?'alta exposición direccional':'muy alta exposición (casi lineal)';
-      return`Delta ${v>=0?'+':''}${v.toFixed(4)} → posición ${dir}. Por cada $1 que suba el subyacente, la estrategia cambia ~$${Math.abs(v).toFixed(3)}. ${sens.charAt(0).toUpperCase()+sens.slice(1)}.`;
+      const abs=Math.abs(v);
+      let impact,emoji;
+      if(abs<0.15){impact='Bajo';emoji='🟡'}
+      else if(abs<0.4){impact='Moderado';emoji='🟢'}
+      else if(abs<0.7){impact='Alto';emoji='🟠'}
+      else{impact='Muy alto';emoji='🔴'}
+      const resumen=v>=0
+        ?`Si el activo sube $1, tu posición gana ~$${abs.toFixed(2)}.`
+        :`Si el activo sube $1, tu posición pierde ~$${abs.toFixed(2)}.`;
+      const lectura=abs<0.15?'Poca sensibilidad al precio — casi no se mueve con el mercado.'
+        :abs<0.4?'Sensibilidad moderada — se mueve parcialmente con el mercado.'
+        :abs<0.7?'Alta sensibilidad — cada movimiento del mercado impacta significativamente.'
+        :'Sensibilidad extrema — se mueve casi 1:1 con el activo subyacente.';
+      const analogia=`📊 Equivale a tener ${abs.toFixed(2)} ${v>=0?'unidades compradas':'unidades vendidas en corto'} del activo.`;
+      return`${emoji} <strong>Impacto: ${impact}</strong><br>${resumen}<br><span style="color:var(--text3);font-size:0.7rem">${lectura}</span><br><span style="font-size:0.72rem">${analogia}</span>`;
     },absMax:1
   },
   gamma:{
     sym:'Γ Gamma',color:'#7c6fff',
     interpret:(v,id)=>{
-      const sign=v>=0?'positivo':'negativo';
-      const effect=v>=0
-        ?'Delta aumenta cuando el mercado sube (posición se vuelve más larga), beneficia movimientos bruscos.'
-        :'Delta se reduce cuando el mercado sube (posición se acorta), perjudica movimientos bruscos.';
-      return`Gamma ${v>=0?'+':''}${v.toFixed(4)} (${sign}). ${effect} Máximo cerca del strike ATM, se acerca a 0 lejos del dinero o al vencimiento.`;
+      const abs=Math.abs(v);
+      let impact,emoji;
+      if(abs<0.01){impact='Bajo';emoji='🟡'}
+      else if(abs<0.03){impact='Moderado';emoji='🟢'}
+      else if(abs<0.06){impact='Alto';emoji='🟠'}
+      else{impact='Muy alto';emoji='🔴'}
+      const efecto=v>=0
+        ?'Tu Delta se acelera a tu favor cuando el mercado se mueve — movimientos bruscos te benefician.'
+        :'Tu Delta se acelera en tu contra cuando el mercado se mueve — movimientos bruscos te perjudican.';
+      const analogia=v>=0
+        ?'📊 Piensa en Gamma como el "acelerador": a más movimiento, más ganas.'
+        :'📊 Piensa en Gamma como un "freno": a más movimiento, más riesgo.';
+      return`${emoji} <strong>Impacto: ${impact}</strong><br>${efecto}<br><span style="font-size:0.72rem">${analogia}</span>`;
     },absMax:0.05
   },
   theta:{
     sym:'Θ Theta',color:'#ffb347',
     interpret:(v,id)=>{
-      const sign=v>=0?'positivo (cobrador de tiempo)':'negativo (pagador de tiempo)';
-      return`Theta ${v>=0?'+':''}${v.toFixed(4)}/día (${sign}). Cada día que pasa, la estrategia ${v>=0?'gana':'pierde'} ~$${Math.abs(v).toFixed(4)} por el paso del tiempo (asumiendo todo lo demás constante). ${v<0?'El tiempo juega en contra — la prima se erosiona diariamente.':'El tiempo juega a favor — la estrategia se beneficia del decaimiento temporal.'}`;
+      const abs=Math.abs(v);
+      let impact,emoji;
+      if(abs<0.02){impact='Bajo';emoji='🟡'}
+      else if(abs<0.05){impact='Moderado';emoji='🟢'}
+      else if(abs<0.1){impact='Alto';emoji='🟠'}
+      else{impact='Muy alto';emoji='🔴'}
+      const efecto=v>=0
+        ?`Cada día que pasa, tu posición gana ~$${abs.toFixed(2)}. <strong>El tiempo juega a tu favor.</strong>`
+        :`Cada día que pasa, tu posición pierde ~$${abs.toFixed(2)}. <strong>El tiempo juega en tu contra.</strong>`;
+      const analogia=v>=0
+        ?'📊 Eres como la aseguradora: cobras la prima y el tiempo la erosiona a tu favor.'
+        :'📊 Eres como el asegurado: pagaste la prima y su valor se reduce cada día que pasa.';
+      return`${emoji} <strong>Impacto: ${impact}</strong><br>${efecto}<br><span style="font-size:0.72rem">${analogia}</span>`;
     },absMax:0.1
   },
   vega:{
     sym:'ν Vega',color:'#00b4d8',
     interpret:(v,id)=>{
-      const sign=v>=0?'larga en volatilidad':'corta en volatilidad';
-      return`Vega ${v>=0?'+':''}${v.toFixed(4)} por 1% de vol (${sign}). Si la volatilidad implícita sube 1 punto porcentual, la estrategia ${v>=0?'gana':'pierde'} ~$${Math.abs(v).toFixed(4)}. ${v>0?'Conviene que haya más incertidumbre en el mercado.':'Conviene que el mercado esté tranquilo y la volatilidad baje.'}`;
+      const abs=Math.abs(v);
+      let impact,emoji;
+      if(abs<0.05){impact='Bajo';emoji='🟡'}
+      else if(abs<0.15){impact='Moderado';emoji='🟢'}
+      else if(abs<0.3){impact='Alto';emoji='🟠'}
+      else{impact='Muy alto';emoji='🔴'}
+      const efecto=v>=0
+        ?`Si la volatilidad implícita sube 1%, tu posición gana ~$${abs.toFixed(2)}. <strong>Te conviene más incertidumbre.</strong>`
+        :`Si la volatilidad implícita sube 1%, tu posición pierde ~$${abs.toFixed(2)}. <strong>Te conviene que el mercado esté tranquilo.</strong>`;
+      const analogia=v>=0
+        ?'📊 Compras "miedo" del mercado — cuando hay más pánico, tus opciones valen más.'
+        :'📊 Vendes "miedo" — si el mercado se calma, la prima que cobras se queda contigo.';
+      return`${emoji} <strong>Impacto: ${impact}</strong><br>${efecto}<br><span style="font-size:0.72rem">${analogia}</span>`;
     },absMax:0.5
   },
   rho:{
     sym:'ρ Rho',color:'#ff8fa3',
     interpret:(v,id)=>{
-      return`Rho ${v>=0?'+':''}${v.toFixed(4)} por 1% de tasa (sensibilidad a tasas de interés). Si la tasa libre de riesgo sube 1%, la estrategia ${v>=0?'gana':'pierde'} ~$${Math.abs(v*100).toFixed(4)}. Generalmente el de menor impacto en el corto plazo.`;
+      const abs=Math.abs(v);
+      let impact,emoji;
+      if(abs<0.05){impact='Bajo';emoji='🟡'}
+      else if(abs<0.15){impact='Moderado';emoji='🟢'}
+      else{impact='Alto';emoji='🟠'}
+      const efecto=v>=0
+        ?`Si las tasas de interés suben 1%, tu posición gana ~$${abs.toFixed(2)}.`
+        :`Si las tasas de interés suben 1%, tu posición pierde ~$${abs.toFixed(2)}.`;
+      return`${emoji} <strong>Impacto: ${impact}</strong><br>${efecto}<br><span style="font-size:0.72rem">📊 Generalmente el factor de menor impacto en plazos cortos. Más relevante en opciones a largo plazo.</span>`;
     },absMax:0.2
   }
 };
@@ -785,10 +883,10 @@ function buildGreeksInterpretation(greeks,stratId){
     return `<div style="background:var(--bg3);border:1px solid var(--border2);border-radius:var(--r);padding:0.9rem 1rem">
       <div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:0.4rem">
         <span style="font-size:0.85rem;font-weight:600;color:${cfg.color}">${cfg.sym}</span>
-        <span style="font-size:0.85rem;font-family:var(--mono);font-weight:600;color:${signColor}">${val>=0?'+':''}${val.toFixed(4)}</span>
+        <span style="font-size:0.85rem;font-family:var(--mono);font-weight:600;color:${signColor}">${val>=0?'+':''}${val.toFixed(2)}</span>
       </div>
       ${bar}
-      <p style="font-size:0.75rem;color:var(--text2);line-height:1.6;margin-top:0.6rem">${text}</p>
+      <div style="font-size:0.75rem;color:var(--text2);line-height:1.65;margin-top:0.6rem">${text}</div>
     </div>`;
   }).join('');
 }
@@ -866,12 +964,23 @@ function renderStrategy(id){
   
   <div class="charts-grid">
     <div class="chart-card">
-      <div class="chart-title">P&L al vencimiento</div>
-      <div class="chart-wrap"><canvas id="pnlChart" role="img" aria-label="Gráfica P&L al vencimiento para ${strat.name}"></canvas></div>
+      <div class="chart-title">P&L Comprador · al vencimiento</div>
+      <div class="chart-wrap"><canvas id="pnlChart" role="img" aria-label="P&L comprador al vencimiento para ${strat.name}"></canvas></div>
     </div>
+    <div class="chart-card">
+      <div class="chart-title">P&L Vendedor (Contraparte) · al vencimiento</div>
+      <div class="chart-wrap"><canvas id="pnlChartSeller" role="img" aria-label="P&L vendedor al vencimiento para ${strat.name}"></canvas></div>
+    </div>
+  </div>
+  
+  <div class="charts-grid">
     <div class="chart-card">
       <div class="chart-title">Theta decay — valor en el tiempo</div>
       <div class="chart-wrap"><canvas id="thetaChart" role="img" aria-label="Evolución temporal del P&L para ${strat.name}"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Griegas — perfil por precio del subyacente</div>
+      <div class="chart-wrap"><canvas id="greeksChart" role="img" aria-label="Griegas Delta y Gamma vs precio para ${strat.name}"></canvas></div>
     </div>
   </div>
   
@@ -880,13 +989,8 @@ function renderStrategy(id){
     <div class="greek">
       <div class="greek-sym">${sym}</div>
       <div class="greek-name">${name}</div>
-      <div class="greek-val ${greeks[key]>=0?'pos':'neg'}">${greeks[key].toFixed(4)}</div>
+      <div class="greek-val ${greeks[key]>=0?'pos':'neg'}">${greeks[key].toFixed(2)}</div>
     </div>`).join('')}
-  </div>
-  
-  <div class="chart-card" style="margin-bottom:1.5rem">
-    <div class="chart-title">Griegas — perfil por precio del subyacente</div>
-    <div class="chart-wrap" style="height:200px"><canvas id="greeksChart" role="img" aria-label="Griegas Delta y Gamma vs precio para ${strat.name}"></canvas></div>
   </div>
 
   <div style="background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);padding:1.25rem;margin-bottom:1.5rem">
@@ -899,18 +1003,41 @@ function renderStrategy(id){
   
   // Build charts
   setTimeout(()=>{
-    // PnL chart
+    const beVals=findBreakevens(strat,S,K,K2,K3,T,r,sigma);
+    const sellerPnlArr=pnlArr.map(v=>-v);
+    const chartLabels=SArr.map(s=>s.toFixed(1));
+    const mkZero=()=>({data:SArr.map(()=>0),borderColor:'rgba(255,255,255,0.15)',borderWidth:1,pointRadius:0,borderDash:[4,4]});
+    const yBound=Math.max(Math.abs(maxPnl),Math.abs(minPnl))*1.15;
+    const defaultScales={x:{ticks:{color:'#8892a4',maxTicksLimit:8,font:{size:10}},grid:{color:'rgba(255,255,255,0.04)'}},y:{min:-yBound,max:yBound,ticks:{color:'#8892a4',font:{size:10}},grid:{color:'rgba(255,255,255,0.04)'}}};
+    const defaultScalesAuto={x:{ticks:{color:'#8892a4',maxTicksLimit:8,font:{size:10}},grid:{color:'rgba(255,255,255,0.04)'}},y:{ticks:{color:'#8892a4',font:{size:10}},grid:{color:'rgba(255,255,255,0.04)'}}};
+    
+    // P&L Comprador
     if(pnlChart){pnlChart.destroy();pnlChart=null}
     const ctx1=document.getElementById('pnlChart');
     if(ctx1){
-      const colors=pnlArr.map(v=>v>=0?'rgba(0,229,190,0.7)':'rgba(255,107,107,0.7)');
       pnlChart=new Chart(ctx1,{
         type:'line',
-        data:{labels:SArr.map(s=>s.toFixed(1)),datasets:[
-          {data:pnlArr,borderColor:'#e8ecf4',backgroundColor:function(ctx){const y=ctx.parsed?.y;return y===undefined?'transparent':y>=0?'rgba(0,229,190,0.1)':'rgba(255,107,107,0.1)'},borderWidth:2,pointRadius:0,tension:0.3,fill:true},
-          {data:SArr.map(()=>0),borderColor:'rgba(255,255,255,0.15)',borderWidth:1,pointRadius:0,borderDash:[4,4]},
+        data:{labels:chartLabels,datasets:[
+          {data:pnlArr,borderColor:'#00e5be',backgroundColor:(c)=>{const y=c.parsed?.y;return y===undefined?'transparent':y>=0?'rgba(0,229,190,0.12)':'rgba(255,107,107,0.12)'},borderWidth:2,pointRadius:0,tension:0.3,fill:true},
+          mkZero(),
         ]},
-        options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:v=>'P&L: '+v.raw.toFixed(2),title:v=>'S_T = '+v[0].label}}},scales:{x:{ticks:{color:'#8892a4',maxTicksLimit:8,font:{size:10}},grid:{color:'rgba(255,255,255,0.04)'}},y:{ticks:{color:'#8892a4',font:{size:10}},grid:{color:'rgba(255,255,255,0.04)'}}}}
+        options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},breakEvenLines:{values:beVals},tooltip:{callbacks:{label:v=>'P&L: '+v.raw.toFixed(2),title:v=>'S_T = '+v[0].label}}},scales:defaultScales},
+        plugins:[breakEvenPlugin]
+      });
+    }
+    
+    // P&L Vendedor (Contraparte)
+    if(pnlChartSeller){pnlChartSeller.destroy();pnlChartSeller=null}
+    const ctx1b=document.getElementById('pnlChartSeller');
+    if(ctx1b){
+      pnlChartSeller=new Chart(ctx1b,{
+        type:'line',
+        data:{labels:chartLabels,datasets:[
+          {data:sellerPnlArr,borderColor:'#ff6b6b',backgroundColor:(c)=>{const y=c.parsed?.y;return y===undefined?'transparent':y>=0?'rgba(0,229,190,0.12)':'rgba(255,107,107,0.12)'},borderWidth:2,pointRadius:0,tension:0.3,fill:true},
+          mkZero(),
+        ]},
+        options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},breakEvenLines:{values:beVals},tooltip:{callbacks:{label:v=>'P&L: '+v.raw.toFixed(2),title:v=>'S_T = '+v[0].label}}},scales:defaultScales},
+        plugins:[breakEvenPlugin]
       });
     }
     
@@ -921,7 +1048,7 @@ function renderStrategy(id){
       thetaChart=new Chart(ctx2,{
         type:'line',
         data:{labels:SArr.map(s=>s.toFixed(0)),datasets:thetaData},
-        options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{color:'#8892a4',font:{size:10},boxWidth:10}}},scales:{x:{ticks:{color:'#8892a4',maxTicksLimit:8,font:{size:10}},grid:{color:'rgba(255,255,255,0.04)'}},y:{ticks:{color:'#8892a4',font:{size:10}},grid:{color:'rgba(255,255,255,0.04)'}}}}
+        options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{color:'#8892a4',font:{size:10},boxWidth:10}}},scales:defaultScalesAuto}
       });
     }
     
@@ -937,7 +1064,7 @@ function renderStrategy(id){
           {label:'Delta (Δ)',data:deltaArr,borderColor:'#00e5be',borderWidth:1.5,pointRadius:0,tension:0.3},
           {label:'Gamma ×20 (Γ)',data:gammaArr,borderColor:'#7c6fff',borderWidth:1.5,pointRadius:0,tension:0.3,borderDash:[5,3]},
         ]},
-        options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{color:'#8892a4',font:{size:10},boxWidth:10}}},scales:{x:{ticks:{color:'#8892a4',maxTicksLimit:8,font:{size:10}},grid:{color:'rgba(255,255,255,0.04)'}},y:{ticks:{color:'#8892a4',font:{size:10}},grid:{color:'rgba(255,255,255,0.04)'}}}}
+        options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{color:'#8892a4',font:{size:10},boxWidth:10}}},scales:defaultScalesAuto}
       });
     }
   },50);
