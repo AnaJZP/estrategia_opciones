@@ -116,6 +116,35 @@
   .tree-row{display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;margin-bottom:0.75rem;padding-left:1rem;border-left:2px solid var(--border2)}
   .tree-arrow{color:var(--text3);font-size:0.8rem;margin:0 0.2rem}
 
+  /* EJEMPLO PRÁCTICO */
+  .ejemplo-card{background:linear-gradient(135deg,rgba(124,111,255,0.06),rgba(0,229,190,0.04));border:1px solid rgba(124,111,255,0.2);border-radius:var(--r2);padding:1.4rem 1.5rem;margin-bottom:1.5rem;position:relative;overflow:hidden}
+  .ejemplo-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--accent2),var(--accent))}
+  .ejemplo-title{font-size:0.7rem;font-weight:700;letter-spacing:1.5px;color:var(--accent2);text-transform:uppercase;margin-bottom:1rem;display:flex;align-items:center;gap:0.5rem}
+  .ejemplo-title::before{content:'📋';font-size:0.9rem}
+  .ejemplo-scenario{font-size:0.82rem;color:var(--text);line-height:1.7;margin-bottom:1rem}
+  .ejemplo-scenario strong{color:var(--accent)}
+  .ejemplo-steps{display:flex;flex-direction:column;gap:0.65rem;margin-bottom:1rem}
+  .ejemplo-step{display:flex;align-items:flex-start;gap:0.8rem;padding:0.6rem 0.8rem;background:var(--bg2);border:1px solid var(--border);border-radius:var(--r);font-size:0.78rem;color:var(--text2);line-height:1.6}
+  .ejemplo-step-num{min-width:22px;height:22px;border-radius:50%;background:var(--accent2);color:#fff;font-size:0.65rem;font-weight:700;display:flex;align-items:center;justify-content:center;margin-top:2px}
+  .ejemplo-result{padding:0.8rem 1rem;border-radius:var(--r);font-size:0.82rem;line-height:1.7;font-family:var(--mono)}
+  .ejemplo-result.ganancia{background:rgba(0,229,190,0.08);border:1px solid rgba(0,229,190,0.2);color:var(--green)}
+  .ejemplo-result.perdida{background:rgba(255,107,107,0.08);border:1px solid rgba(255,107,107,0.2);color:var(--red)}
+  .ejemplo-result.neutro{background:rgba(124,111,255,0.08);border:1px solid rgba(124,111,255,0.2);color:var(--blue)}
+
+  /* CRÉDITO/DÉBITO EXPLAINER */
+  .cd-card{background:var(--bg2);border:1px solid var(--border);border-radius:var(--r2);padding:1.4rem 1.5rem;margin-bottom:1.5rem}
+  .cd-title{font-size:0.7rem;font-weight:700;letter-spacing:1.5px;color:var(--amber);text-transform:uppercase;margin-bottom:1rem;display:flex;align-items:center;gap:0.5rem}
+  .cd-title::before{content:'💰';font-size:0.9rem}
+  .cd-flow{display:grid;grid-template-columns:1fr auto 1fr;gap:0.5rem;align-items:center;margin-bottom:1rem}
+  .cd-box{padding:0.7rem 1rem;border-radius:var(--r);text-align:center;font-size:0.78rem;line-height:1.5}
+  .cd-box.tu{background:rgba(0,229,190,0.08);border:1px solid rgba(0,229,190,0.2);color:var(--text)}
+  .cd-box.mercado{background:rgba(255,107,107,0.08);border:1px solid rgba(255,107,107,0.2);color:var(--text)}
+  .cd-arrow{font-size:1.5rem;color:var(--amber);font-weight:700;text-align:center}
+  .cd-arrow-label{font-size:0.65rem;color:var(--text3);text-align:center;font-family:var(--mono)}
+  .cd-explain{font-size:0.8rem;color:var(--text2);line-height:1.7;padding:0.8rem 1rem;background:var(--bg3);border-radius:var(--r);border-left:3px solid var(--amber)}
+  .cd-prima-neg{margin-top:1rem;padding:0.7rem 1rem;background:rgba(255,179,71,0.06);border:1px solid rgba(255,179,71,0.2);border-radius:var(--r);font-size:0.78rem;color:var(--text2);line-height:1.65}
+  .cd-prima-neg strong{color:var(--amber)}
+
   /* SCROLLBAR */
   ::-webkit-scrollbar{width:4px;height:4px}
   ::-webkit-scrollbar-track{background:var(--bg)}
@@ -762,6 +791,297 @@ const STRATEGIES={
   },
 };
 
+// ── Ejemplos prácticos y explicación crédito/débito ─────────────────────────
+const EJEMPLOS = {
+  long_call: {
+    ticker: 'AAPL', spot: 150, strike: 155, prima: 4.20, venc: '3 meses',
+    tipo: 'debito',
+    escenario: 'Apple cotiza a <strong>$150</strong>. Crees que subirá porque viene el lanzamiento del nuevo iPhone. Compras una call con strike $155 pagando <strong>$4.20</strong> de prima.',
+    pasos: [
+      '<strong>COMPRAS</strong> 1 Call AAPL Strike $155, vencimiento 3 meses → <strong>Pagas $4.20</strong> (prima × 100 acciones = $420)',
+      'Tu breakeven es: $155 + $4.20 = <strong>$159.20</strong>. AAPL debe superar ese precio para ganar.',
+      '<strong>Escenario ganador:</strong> AAPL sube a $170 → Ganancia = ($170 − $155) − $4.20 = <strong>+$10.80</strong> por acción ($1,080 total)',
+      '<strong>Escenario perdedor:</strong> AAPL cae a $145 → La call expira sin valor → Pierdes <strong>−$4.20</strong> por acción ($420 total)',
+    ],
+    resultadoTipo: 'ganancia',
+    resultado: 'Máximo que puedes perder: $420 (la prima). Máximo que puedes ganar: ILIMITADO (mientras AAPL siga subiendo).',
+    flujo: { tuLabel: 'TÚ (comprador)', mercadoLabel: 'MERCADO (vendedor)', arrow: '→', arrowLabel: 'Pagas $4.20 de prima', direccion: 'sale' },
+    explicacion: '<strong>Débito</strong> = TÚ PAGAS dinero al abrir la posición. Comprar una call cuesta dinero (la prima). El dinero sale de tu cuenta. La "prima neta" en la app aparece como <strong>número positivo</strong> porque representa el COSTO de la estrategia que pagaste.',
+    primaNeg: null,
+  },
+  short_call: {
+    ticker: 'AAPL', spot: 150, strike: 155, prima: 4.20, venc: '3 meses',
+    tipo: 'credito',
+    escenario: 'Apple cotiza a <strong>$150</strong>. Crees que NO subirá de $155 en 3 meses. Vendes una call desnuda con strike $155 y <strong>cobras $4.20</strong> de prima.',
+    pasos: [
+      '<strong>VENDES</strong> 1 Call AAPL Strike $155 → <strong>Cobras $4.20</strong> (prima × 100 = $420 entran a tu cuenta)',
+      'Tu breakeven es: $155 + $4.20 = <strong>$159.20</strong>. Si AAPL supera ese precio, empiezas a perder.',
+      '<strong>Escenario ganador:</strong> AAPL cae a $140 → La call expira sin valor → Te quedas con <strong>+$4.20</strong> ($420 total)',
+      '<strong>Escenario perdedor:</strong> AAPL sube a $180 → Pérdida = $4.20 − ($180 − $155) = <strong>−$20.80</strong> ($2,080 de pérdida)',
+    ],
+    resultadoTipo: 'perdida',
+    resultado: 'Máximo que puedes ganar: $420 (la prima cobrada). Máximo que puedes perder: ILIMITADO.',
+    flujo: { tuLabel: 'TÚ (vendedor)', mercadoLabel: 'MERCADO (comprador)', arrow: '←', arrowLabel: 'Cobras $4.20 de prima', direccion: 'entra' },
+    explicacion: '<strong>Crédito</strong> = TÚ COBRAS dinero al abrir la posición. Vender una call te paga la prima. El dinero entra a tu cuenta. La "prima neta" en la app aparece como <strong>número negativo</strong> porque desde la perspectiva de la estrategia, es dinero que recibiste (flujo inverso).',
+    primaNeg: '¿Por qué la prima aparece <strong>negativa</strong>? Porque la app calcula: prima = Σ(cantidad × precio). Cuando VENDES, la cantidad es −1, así que −1 × $4.20 = <strong>−$4.20</strong>. El signo negativo significa que <strong>recibes dinero</strong>, no que pierdas. Es como un ingreso — tu cuenta SUBE $420.',
+  },
+  long_put: {
+    ticker: 'AAPL', spot: 150, strike: 145, prima: 3.50, venc: '3 meses',
+    tipo: 'debito',
+    escenario: 'Apple cotiza a <strong>$150</strong>. Crees que caerá porque el iPhone se vende mal. Compras una put con strike $145 pagando <strong>$3.50</strong>.',
+    pasos: [
+      '<strong>COMPRAS</strong> 1 Put AAPL Strike $145 → <strong>Pagas $3.50</strong> ($350 total)',
+      'Tu breakeven: $145 − $3.50 = <strong>$141.50</strong>. AAPL debe caer por debajo de ese precio.',
+      '<strong>Escenario ganador:</strong> AAPL cae a $130 → Ganancia = ($145 − $130) − $3.50 = <strong>+$11.50</strong> ($1,150)',
+      '<strong>Escenario perdedor:</strong> AAPL sube a $160 → La put expira sin valor → Pierdes <strong>−$3.50</strong> ($350)',
+    ],
+    resultadoTipo: 'ganancia',
+    resultado: 'Máximo que puedes perder: $350 (prima). Máximo que puedes ganar: $14,150 (si AAPL cae a $0).',
+    flujo: { tuLabel: 'TÚ (comprador)', mercadoLabel: 'MERCADO (vendedor)', arrow: '→', arrowLabel: 'Pagas $3.50 de prima', direccion: 'sale' },
+    explicacion: '<strong>Débito</strong> = pagas la prima para tener el derecho a vender AAPL a $145 sin importar cuánto baje.',
+    primaNeg: null,
+  },
+  short_put: {
+    ticker: 'AAPL', spot: 150, strike: 145, prima: 3.50, venc: '3 meses',
+    tipo: 'credito',
+    escenario: 'Apple cotiza a <strong>$150</strong>. Crees que se mantendrá o subirá. Vendes una put strike $145 y <strong>cobras $3.50</strong>.',
+    pasos: [
+      '<strong>VENDES</strong> 1 Put AAPL Strike $145 → <strong>Cobras $3.50</strong> ($350 entran a tu cuenta)',
+      'Breakeven: $145 − $3.50 = <strong>$141.50</strong>. Si AAPL no cae por debajo, ganas.',
+      '<strong>Escenario ganador:</strong> AAPL sube a $160 → Put expira sin valor → Ganas <strong>+$3.50</strong> ($350)',
+      '<strong>Escenario perdedor:</strong> AAPL cae a $120 → Pérdida = $3.50 − ($145 − $120) = <strong>−$21.50</strong> ($2,150)',
+    ],
+    resultadoTipo: 'ganancia',
+    resultado: 'Máximo que puedes ganar: $350. Máximo que puedes perder: $14,150 (si AAPL cae a $0).',
+    flujo: { tuLabel: 'TÚ (vendedor)', mercadoLabel: 'MERCADO (comprador)', arrow: '←', arrowLabel: 'Cobras $3.50 de prima', direccion: 'entra' },
+    explicacion: '<strong>Crédito</strong> = cobras dinero por asumir la obligación de comprar AAPL a $145 si cae.',
+    primaNeg: '¿Prima negativa? Sí: −1 × $3.50 = <strong>−$3.50</strong>. El negativo indica que <strong>recibiste</strong> esa cantidad. Tu cuenta tiene $350 más.',
+  },
+  bull_call_spread: {
+    ticker: 'AAPL', spot: 150, strike: 150, strike2: 160, prima1: 6.80, prima2: 2.50, venc: '3 meses',
+    tipo: 'debito',
+    escenario: 'AAPL cotiza a <strong>$150</strong>. Crees que subirá moderadamente hasta ~$160. Abres un Bull Call Spread.',
+    pasos: [
+      '<strong>COMPRAS</strong> Call K₁=$150 → Pagas <strong>$6.80</strong>',
+      '<strong>VENDES</strong> Call K₂=$160 → Cobras <strong>$2.50</strong>',
+      'Débito neto = $6.80 − $2.50 = <strong>$4.30</strong> (esto sale de tu bolsillo)',
+      '<strong>Escenario ganador:</strong> AAPL sube a $165 → Ganancia = ($160−$150) − $4.30 = <strong>+$5.70</strong> ($570)',
+      '<strong>Escenario perdedor:</strong> AAPL cae a $140 → Ambas calls expiran → Pierdes <strong>−$4.30</strong> ($430)',
+    ],
+    resultadoTipo: 'ganancia',
+    resultado: 'Máximo que puedes ganar: $570. Máximo que puedes perder: $430 (el débito neto).',
+    flujo: { tuLabel: 'TÚ', mercadoLabel: 'MERCADO', arrow: '⇄', arrowLabel: 'Pagas $6.80, Cobras $2.50\nNeto: PAGAS $4.30', direccion: 'sale' },
+    explicacion: '<strong>Débito neto</strong> = la call que COMPRAS ($6.80) cuesta MÁS que la call que VENDES ($2.50). La diferencia ($4.30) sale de tu bolsillo. Por eso es "estrategia de débito". La prima neta en la app es <strong>positiva</strong> ($4.30) porque pagaste esa cantidad.',
+    primaNeg: null,
+  },
+  bear_put_spread: {
+    ticker: 'AAPL', spot: 150, strike: 140, strike2: 150, prima1: 2.00, prima2: 5.80, venc: '3 meses',
+    tipo: 'debito',
+    escenario: 'AAPL cotiza a <strong>$150</strong>. Crees que caerá moderadamente hasta ~$140. Abres un Bear Put Spread.',
+    pasos: [
+      '<strong>COMPRAS</strong> Put K₂=$150 (la más cara) → Pagas <strong>$5.80</strong>',
+      '<strong>VENDES</strong> Put K₁=$140 (la más barata) → Cobras <strong>$2.00</strong>',
+      'Débito neto = $5.80 − $2.00 = <strong>$3.80</strong> (pagas esta cantidad)',
+      '<strong>Escenario ganador:</strong> AAPL cae a $135 → Ganancia = ($150−$140) − $3.80 = <strong>+$6.20</strong> ($620)',
+      '<strong>Escenario perdedor:</strong> AAPL sube a $160 → Ambas puts expiran → Pierdes <strong>−$3.80</strong> ($380)',
+    ],
+    resultadoTipo: 'ganancia',
+    resultado: 'Máximo que puedes ganar: $620. Máximo que puedes perder: $380 (débito neto).',
+    flujo: { tuLabel: 'TÚ', mercadoLabel: 'MERCADO', arrow: '⇄', arrowLabel: 'Pagas $5.80, Cobras $2.00\nNeto: PAGAS $3.80', direccion: 'sale' },
+    explicacion: '<strong>Débito</strong>: la put que compras (strike alto, más cara) cuesta más que la put que vendes (strike bajo, más barata). La diferencia neta es tu costo.',
+    primaNeg: null,
+  },
+  bull_put_spread: {
+    ticker: 'AAPL', spot: 150, strike: 140, strike2: 145, prima1: 1.20, prima2: 2.80, venc: '3 meses',
+    tipo: 'credito',
+    escenario: 'AAPL cotiza a <strong>$150</strong>. Crees que se mantendrá arriba de $145. Abres un Bull Put Spread para cobrar prima.',
+    pasos: [
+      '<strong>VENDES</strong> Put K₂=$145 (la más cara) → Cobras <strong>$2.80</strong>',
+      '<strong>COMPRAS</strong> Put K₁=$140 (protección) → Pagas <strong>$1.20</strong>',
+      'Crédito neto = $2.80 − $1.20 = <strong>$1.60</strong> (esto ENTRA a tu cuenta)',
+      '<strong>Escenario ganador:</strong> AAPL se queda en $152 → Ambas puts expiran → Ganas <strong>+$1.60</strong> ($160)',
+      '<strong>Escenario perdedor:</strong> AAPL cae a $130 → Pérdida = ($145−$140) − $1.60 = <strong>−$3.40</strong> ($340)',
+    ],
+    resultadoTipo: 'ganancia',
+    resultado: 'Máximo que puedes ganar: $160 (crédito). Máximo que puedes perder: $340.',
+    flujo: { tuLabel: 'TÚ', mercadoLabel: 'MERCADO', arrow: '⇄', arrowLabel: 'Cobras $2.80, Pagas $1.20\nNeto: COBRAS $1.60', direccion: 'entra' },
+    explicacion: '<strong>Crédito neto</strong> = la put que VENDES ($2.80) paga MÁS que la put que COMPRAS ($1.20). La diferencia ($1.60) entra a tu cuenta desde el inicio. La prima neta aparece <strong>negativa</strong> en la app porque el flujo neto es a tu favor.',
+    primaNeg: '¿Por qué negativa? En la app: (+1 × $1.20) + (−1 × $2.80) = $1.20 − $2.80 = <strong>−$1.60</strong>. El signo negativo indica que <strong>recibes $1.60</strong> al abrir. Es tu ganancia máxima si todo sale bien.',
+  },
+  bear_call_spread: {
+    ticker: 'AAPL', spot: 150, strike: 155, strike2: 165, prima1: 4.20, prima2: 1.50, venc: '3 meses',
+    tipo: 'credito',
+    escenario: 'AAPL cotiza a <strong>$150</strong>. Crees que NO superará $155. Abres un Bear Call Spread.',
+    pasos: [
+      '<strong>VENDES</strong> Call K₁=$155 (la más cara) → Cobras <strong>$4.20</strong>',
+      '<strong>COMPRAS</strong> Call K₂=$165 (protección) → Pagas <strong>$1.50</strong>',
+      'Crédito neto = $4.20 − $1.50 = <strong>$2.70</strong> (entra a tu cuenta)',
+      '<strong>Escenario ganador:</strong> AAPL cae a $145 → Ambas calls expiran → Ganas <strong>+$2.70</strong> ($270)',
+      '<strong>Escenario perdedor:</strong> AAPL sube a $175 → Pérdida = ($165−$155) − $2.70 = <strong>−$7.30</strong> ($730)',
+    ],
+    resultadoTipo: 'ganancia',
+    resultado: 'Máximo que puedes ganar: $270 (crédito). Máximo que puedes perder: $730.',
+    flujo: { tuLabel: 'TÚ', mercadoLabel: 'MERCADO', arrow: '⇄', arrowLabel: 'Cobras $4.20, Pagas $1.50\nNeto: COBRAS $2.70', direccion: 'entra' },
+    explicacion: '<strong>Crédito</strong>: la call que vendes (strike bajo) paga más que la call de protección (strike alto). Prima neta negativa = cobras.',
+    primaNeg: 'Prima neta negativa: (−1 × $4.20) + (+1 × $1.50) = <strong>−$2.70</strong>. Negativo = dinero que <strong>entra</strong> a tu cuenta.',
+  },
+  long_straddle: {
+    ticker: 'AAPL', spot: 150, strike: 150, primaC: 6.80, primaP: 5.80, venc: '3 meses',
+    tipo: 'debito',
+    escenario: 'AAPL cotiza a <strong>$150</strong>. Mañana presenta resultados y esperas un movimiento GRANDE, pero no sabes si subirá o bajará.',
+    pasos: [
+      '<strong>COMPRAS</strong> Call K=$150 → Pagas <strong>$6.80</strong>',
+      '<strong>COMPRAS</strong> Put K=$150 → Pagas <strong>$5.80</strong>',
+      'Costo total = $6.80 + $5.80 = <strong>$12.60</strong> (todo sale de tu bolsillo)',
+      '<strong>Escenario ganador ↑:</strong> AAPL sube a $170 → Ganancia = ($170−$150) − $12.60 = <strong>+$7.40</strong> ($740)',
+      '<strong>Escenario ganador ↓:</strong> AAPL cae a $130 → Ganancia = ($150−$130) − $12.60 = <strong>+$7.40</strong> ($740)',
+      '<strong>Escenario perdedor:</strong> AAPL se queda en $150 → Pierdes <strong>−$12.60</strong> ($1,260)',
+    ],
+    resultadoTipo: 'neutro',
+    resultado: 'Breakevens: $137.40 (abajo) y $162.60 (arriba). AAPL debe moverse más de $12.60 en CUALQUIER dirección.',
+    flujo: { tuLabel: 'TÚ', mercadoLabel: 'MERCADO', arrow: '→→', arrowLabel: 'Pagas $6.80 (call)\n+ Pagas $5.80 (put)\n= $12.60 total', direccion: 'sale' },
+    explicacion: '<strong>Débito doble</strong>: compras DOS opciones, así que pagas DOS primas. Es la estrategia más cara en primas, pero ganas si el movimiento es explosivo.',
+    primaNeg: null,
+  },
+  short_straddle: {
+    ticker: 'AAPL', spot: 150, strike: 150, primaC: 6.80, primaP: 5.80, venc: '3 meses',
+    tipo: 'credito',
+    escenario: 'AAPL cotiza a <strong>$150</strong>. El mercado está tranquilo, no hay catalizadores. Vendes un straddle para cobrar primas.',
+    pasos: [
+      '<strong>VENDES</strong> Call K=$150 → Cobras <strong>$6.80</strong>',
+      '<strong>VENDES</strong> Put K=$150 → Cobras <strong>$5.80</strong>',
+      'Crédito total = $6.80 + $5.80 = <strong>$12.60</strong> (todo entra a tu cuenta)',
+      '<strong>Escenario ganador:</strong> AAPL se queda en $150 → Ambas expiran → Ganas <strong>+$12.60</strong> ($1,260)',
+      '<strong>Escenario perdedor:</strong> AAPL sube a $180 → Pérdida = $12.60 − ($180−$150) = <strong>−$17.40</strong> ($1,740)',
+    ],
+    resultadoTipo: 'perdida',
+    resultado: 'Ganas si AAPL se queda entre $137.40 y $162.60. Fuera de ese rango, pérdida ILIMITADA.',
+    flujo: { tuLabel: 'TÚ', mercadoLabel: 'MERCADO', arrow: '←←', arrowLabel: 'Cobras $6.80 (call)\n+ Cobras $5.80 (put)\n= $12.60 total', direccion: 'entra' },
+    explicacion: '<strong>Crédito doble</strong>: vendes DOS opciones, cobras DOS primas. Prima neta <strong>muy negativa</strong> porque recibes mucho dinero al abrir.',
+    primaNeg: 'Prima neta = (−1 × $6.80) + (−1 × $5.80) = <strong>−$12.60</strong>. El gran número negativo refleja que cobras $1,260. ¡Pero cuidado! Si AAPL se mueve mucho, las pérdidas son ilimitadas.',
+  },
+  long_strangle: {
+    ticker: 'AAPL', spot: 150, strike: 140, strike2: 160, primaC: 2.50, primaP: 2.00, venc: '3 meses',
+    tipo: 'debito',
+    escenario: 'AAPL cotiza a <strong>$150</strong>. Esperas movimiento explosivo pero con menos presupuesto que un straddle.',
+    pasos: [
+      '<strong>COMPRAS</strong> Call K₂=$160 (OTM) → Pagas <strong>$2.50</strong>',
+      '<strong>COMPRAS</strong> Put K₁=$140 (OTM) → Pagas <strong>$2.00</strong>',
+      'Costo total = $2.50 + $2.00 = <strong>$4.50</strong> (más barato que straddle)',
+      '<strong>Escenario ganador ↑:</strong> AAPL sube a $175 → ($175−$160) − $4.50 = <strong>+$10.50</strong>',
+      '<strong>Escenario perdedor:</strong> AAPL se queda en $150 → Pierdes <strong>−$4.50</strong> ($450)',
+    ],
+    resultadoTipo: 'neutro',
+    resultado: 'Más barato que straddle ($4.50 vs $12.60), pero necesitas movimiento MAYOR para ganar.',
+    flujo: { tuLabel: 'TÚ', mercadoLabel: 'MERCADO', arrow: '→→', arrowLabel: 'Pagas $2.50 + $2.00\n= $4.50 total', direccion: 'sale' },
+    explicacion: '<strong>Débito</strong>: compras opciones OTM (más baratas). Menor costo pero necesitas movimiento más grande.',
+    primaNeg: null,
+  },
+  short_strangle: {
+    ticker: 'AAPL', spot: 150, strike: 140, strike2: 160, primaC: 2.50, primaP: 2.00, venc: '3 meses',
+    tipo: 'credito',
+    escenario: 'AAPL cotiza a <strong>$150</strong>. Mercado tranquilo. Vendes un strangle para cobrar primas con rango amplio.',
+    pasos: [
+      '<strong>VENDES</strong> Call K₂=$160 → Cobras <strong>$2.50</strong>',
+      '<strong>VENDES</strong> Put K₁=$140 → Cobras <strong>$2.00</strong>',
+      'Crédito total = $2.50 + $2.00 = <strong>$4.50</strong>',
+      '<strong>Escenario ganador:</strong> AAPL entre $140 y $160 → Ganas <strong>+$4.50</strong> ($450)',
+      '<strong>Escenario perdedor:</strong> AAPL cae a $120 → $4.50 − ($140−$120) = <strong>−$15.50</strong>',
+    ],
+    resultadoTipo: 'ganancia',
+    resultado: 'Rango ganador amplio ($140-$160), pero pérdida ilimitada fuera de él.',
+    flujo: { tuLabel: 'TÚ', mercadoLabel: 'MERCADO', arrow: '←←', arrowLabel: 'Cobras $2.50 + $2.00\n= $4.50 total', direccion: 'entra' },
+    explicacion: '<strong>Crédito</strong>: vendes dos opciones OTM. Prima negativa = recibes dinero.',
+    primaNeg: 'Prima = (−1 × $2.50) + (−1 × $2.00) = <strong>−$4.50</strong>. Negativo = $450 que cobras.',
+  },
+  long_butterfly: {
+    ticker: 'AAPL', spot: 150, strike: 145, strike2: 150, strike3: 155, venc: '3 meses',
+    tipo: 'debito',
+    escenario: 'AAPL cotiza a <strong>$150</strong>. Crees que se quedará exactamente en $150 al vencimiento.',
+    pasos: [
+      '<strong>COMPRAS</strong> 1 Call K₁=$145 → Pagas <strong>$8.50</strong>',
+      '<strong>VENDES</strong> 2 Calls K₂=$150 → Cobras <strong>$6.80 × 2 = $13.60</strong>',
+      '<strong>COMPRAS</strong> 1 Call K₃=$155 → Pagas <strong>$4.20</strong>',
+      'Débito neto = ($8.50 + $4.20) − $13.60 = $12.70 − $13.60 ≈ <strong>−$0.90</strong> (aprox., depende de BSM)',
+      '<strong>Escenario ganador:</strong> AAPL termina en $150 → Ganancia máxima = ($150−$145) − débito ≈ <strong>+$4.10</strong>',
+      '<strong>Escenario perdedor:</strong> AAPL en $145 o $155 → Pierdes el débito ≈ <strong>−$0.90</strong>',
+    ],
+    resultadoTipo: 'neutro',
+    resultado: 'Riesgo bajo (débito pequeño), pero NECESITAS que AAPL termine cerca de $150 exactamente.',
+    flujo: { tuLabel: 'TÚ', mercadoLabel: 'MERCADO', arrow: '⇄', arrowLabel: 'Pagas 2 calls, Cobras 2 calls\nNeto: pequeño débito', direccion: 'sale' },
+    explicacion: '<strong>Débito pequeño</strong>: las 2 calls vendidas casi pagan las 2 compradas. Costo bajo = riesgo bajo, pero rango de ganancia estrecho.',
+    primaNeg: null,
+  },
+  short_butterfly: {
+    ticker: 'AAPL', spot: 150, strike: 145, strike2: 150, strike3: 155, venc: '3 meses',
+    tipo: 'credito',
+    escenario: 'AAPL cotiza a <strong>$150</strong>. Crees que se moverá lejos de $150 (inversión de la butterfly).',
+    pasos: [
+      '<strong>VENDES</strong> 1 Call K₁=$145 → Cobras <strong>$8.50</strong>',
+      '<strong>COMPRAS</strong> 2 Calls K₂=$150 → Pagas <strong>$13.60</strong>',
+      '<strong>VENDES</strong> 1 Call K₃=$155 → Cobras <strong>$4.20</strong>',
+      'Crédito neto = ($8.50 + $4.20) − $13.60 ≈ <strong>−$0.90</strong> (pequeño crédito)',
+      '<strong>Escenario ganador:</strong> AAPL en $145 o $155 → Ganas ≈ <strong>+$0.90</strong>',
+    ],
+    resultadoTipo: 'neutro',
+    resultado: 'Crédito pequeño, pérdida máxima limitada. Apuesta a movimiento fuera del rango.',
+    flujo: { tuLabel: 'TÚ', mercadoLabel: 'MERCADO', arrow: '⇄', arrowLabel: 'Inversión de butterfly\nPequeño crédito', direccion: 'entra' },
+    explicacion: '<strong>Crédito pequeño</strong>: es el espejo de la long butterfly. Cobras un poco al abrir.',
+    primaNeg: null,
+  },
+  iron_condor: {
+    ticker: 'AAPL', spot: 150, strike: 140, strike2: 145, strike3: 155, strike4: 160, venc: '3 meses',
+    tipo: 'credito',
+    escenario: 'AAPL cotiza a <strong>$150</strong>. Mercado lateral. Abres un Iron Condor vendiendo spreads en ambos lados.',
+    pasos: [
+      '<strong>Bear Call Spread (arriba):</strong> Vendes Call $155 (cobras $4.20) + Compras Call $160 (pagas $2.50) = Crédito <strong>$1.70</strong>',
+      '<strong>Bull Put Spread (abajo):</strong> Vendes Put $145 (cobras $2.80) + Compras Put $140 (pagas $1.20) = Crédito <strong>$1.60</strong>',
+      'Crédito total = $1.70 + $1.60 = <strong>$3.30</strong> (entra a tu cuenta)',
+      '<strong>Escenario ganador:</strong> AAPL entre $145 y $155 → Todo expira → Ganas <strong>+$3.30</strong> ($330)',
+      '<strong>Escenario perdedor:</strong> AAPL sube a $170 → Pérdida = ($160−$155) − $3.30 = <strong>−$1.70</strong> ($170)',
+    ],
+    resultadoTipo: 'ganancia',
+    resultado: 'Cobras $330. Pérdida máxima por lado: $170. Ganas si AAPL se queda en el rango $145-$155.',
+    flujo: { tuLabel: 'TÚ', mercadoLabel: 'MERCADO', arrow: '←⇄', arrowLabel: 'Cobras spreads arriba y abajo\nCrédito total: $3.30', direccion: 'entra' },
+    explicacion: '<strong>Crédito doble</strong>: cobras en AMBOS lados del mercado. La estrategia de ingreso más popular. Prima neta negativa porque cobras más de lo que pagas.',
+    primaNeg: 'Suma de 4 patas: (−1×$4.20) + (+1×$2.50) + (−1×$2.80) + (+1×$1.20) = <strong>−$3.30</strong>. Cada pata vendida aporta crédito; cada pata comprada cuesta. El neto negativo = $330 que cobras.',
+  },
+  covered_call: {
+    ticker: 'AAPL', spot: 150, strike: 160, prima: 2.50, venc: '3 meses',
+    tipo: 'credito',
+    escenario: 'Ya tienes <strong>100 acciones de AAPL a $150</strong>. Vendes una call $160 para generar ingreso extra.',
+    pasos: [
+      'Ya posees 100 acciones AAPL compradas a <strong>$150</strong>',
+      '<strong>VENDES</strong> 1 Call K=$160 → Cobras <strong>$2.50</strong> ($250 de ingreso extra)',
+      '<strong>Escenario ganador moderado:</strong> AAPL sube a $158 → Ganancia = ($158−$150) + $2.50 = <strong>+$10.50</strong>',
+      '<strong>Escenario con tope:</strong> AAPL sube a $180 → Te ejercen, vendes a $160 → Ganancia = ($160−$150) + $2.50 = <strong>+$12.50</strong> (pero "dejaste" $17.50 sobre la mesa)',
+      '<strong>Escenario perdedor:</strong> AAPL cae a $140 → Pérdida acciones $10, pero la prima amortigua: ($140−$150) + $2.50 = <strong>−$7.50</strong>',
+    ],
+    resultadoTipo: 'ganancia',
+    resultado: 'La prima cobrada ($250) reduce tu riesgo y genera ingreso. A cambio, limitas tu upside a $160.',
+    flujo: { tuLabel: 'TÚ (dueño de acciones)', mercadoLabel: 'MERCADO', arrow: '←', arrowLabel: 'Cobras $2.50 de prima', direccion: 'entra' },
+    explicacion: '<strong>Ingreso adicional</strong>: como ya tienes las acciones, vender la call es cobrar un "alquiler" por ellas. Prima neta es negativa porque la estrategia SOLO tiene la call vendida.',
+    primaNeg: 'En la app, solo se modela la call vendida: −1 × $2.50 = <strong>−$2.50</strong>. Negativo = ingreso que cobras. Las acciones propias se reflejan en el P&L del activo subyacente (S_T − S₀), no en la prima.',
+  },
+  protective_put: {
+    ticker: 'AAPL', spot: 150, strike: 145, prima: 3.50, venc: '3 meses',
+    tipo: 'debito',
+    escenario: 'Tienes <strong>100 acciones de AAPL a $150</strong>. Temes una caída. Compras una put como "seguro".',
+    pasos: [
+      'Ya posees 100 acciones AAPL a <strong>$150</strong>',
+      '<strong>COMPRAS</strong> 1 Put K=$145 → Pagas <strong>$3.50</strong> ($350 = costo del "seguro")',
+      '<strong>Escenario protegido:</strong> AAPL cae a $120 → Ejerces la put, vendes a $145 → Pérdida = ($145−$150) − $3.50 = <strong>−$8.50</strong> (en vez de −$30 sin protección)',
+      '<strong>Escenario alcista:</strong> AAPL sube a $175 → Put expira → Ganancia = ($175−$150) − $3.50 = <strong>+$21.50</strong>',
+      'La prima ($3.50) es el "precio del seguro" — la pagas siempre, ganes o pierdas.',
+    ],
+    resultadoTipo: 'ganancia',
+    resultado: 'Piso de pérdida: −$8.50 máximo. Upside: ilimitado. El seguro cuesta $350.',
+    flujo: { tuLabel: 'TÚ (dueño de acciones)', mercadoLabel: 'MERCADO', arrow: '→', arrowLabel: 'Pagas $3.50 ("seguro")', direccion: 'sale' },
+    explicacion: '<strong>Débito</strong>: pagas por protección. Es como un seguro de auto — esperas no usarlo, pero si hay accidente (caída), te salva.',
+    primaNeg: null,
+  },
+};
+
 // ── State ───────────────────────────────────────────────────────────────────
 let currentStrat='long_call';
 let pnlChart=null,pnlChartSeller=null,thetaChart=null,greeksChart=null;
@@ -984,6 +1304,45 @@ function renderStrategy(id){
     <div class="formula-title">Fórmula P&L al vencimiento</div>
     ${strat.formula}
   </div>
+
+  ${(()=>{
+    const ej=EJEMPLOS[id];
+    if(!ej) return '';
+    const tipoBadge = ej.tipo==='credito'
+      ? '<span style="display:inline-block;padding:2px 8px;border-radius:4px;background:rgba(0,229,190,0.12);color:var(--green);font-size:0.7rem;font-weight:700;font-family:var(--mono);letter-spacing:0.5px">💵 CRÉDITO — Cobras al abrir</span>'
+      : '<span style="display:inline-block;padding:2px 8px;border-radius:4px;background:rgba(124,111,255,0.12);color:var(--blue);font-size:0.7rem;font-weight:700;font-family:var(--mono);letter-spacing:0.5px">💳 DÉBITO — Pagas al abrir</span>';
+    const arrowColor = ej.flujo.direccion==='entra' ? 'var(--green)' : 'var(--red)';
+    const arrowBg = ej.flujo.direccion==='entra' ? 'rgba(0,229,190,0.08)' : 'rgba(255,107,107,0.08)';
+    return `
+    <div class="ejemplo-card">
+      <div class="ejemplo-title">Ejemplo práctico con ${ej.ticker} · ${tipoBadge}</div>
+      <div class="ejemplo-scenario">${ej.escenario}</div>
+      <div class="ejemplo-steps">
+        ${ej.pasos.map((p,i)=>'<div class="ejemplo-step"><div class="ejemplo-step-num">'+(i+1)+'</div><div>'+p+'</div></div>').join('')}
+      </div>
+      <div class="ejemplo-result ${ej.resultadoTipo}">${ej.resultado}</div>
+    </div>
+
+    <div class="cd-card">
+      <div class="cd-title">¿Crédito o Débito? — Flujo del dinero</div>
+      <div class="cd-flow">
+        <div class="cd-box tu">
+          <div style="font-weight:700;color:var(--accent);margin-bottom:4px">🧑‍💼 ${ej.flujo.tuLabel}</div>
+          <div style="font-size:0.72rem;color:var(--text3)">Tu cuenta de trading</div>
+        </div>
+        <div>
+          <div class="cd-arrow" style="color:${arrowColor}">${ej.flujo.arrow}</div>
+          <div class="cd-arrow-label" style="white-space:pre-line">${ej.flujo.arrowLabel}</div>
+        </div>
+        <div class="cd-box mercado">
+          <div style="font-weight:700;color:var(--red);margin-bottom:4px">🏦 ${ej.flujo.mercadoLabel}</div>
+          <div style="font-size:0.72rem;color:var(--text3)">La contraparte</div>
+        </div>
+      </div>
+      <div class="cd-explain">${ej.explicacion}</div>
+      ${ej.primaNeg ? '<div class="cd-prima-neg">⚡ '+ej.primaNeg+'</div>' : ''}
+    </div>`;
+  })()}
   
   <div class="metrics-row">
     <div class="metric"><div class="metric-label">Prima neta</div><div class="metric-value ${premium>=0?'positive':'negative'}">${premium.toFixed(4)}</div></div>
